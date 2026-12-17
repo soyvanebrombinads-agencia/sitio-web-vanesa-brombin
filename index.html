@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>CRM · VB Publicidad Digital</title>
+<style>
+  :root {
+    --bg: #f6f5f8; --card: #ffffff; --ink: #1d1b22; --quiet: #6b6775; --line: #e4e1ea;
+    --accent: #c81e74; --accent-soft: #fbe7f1; --ok: #1f8a5b; --warn: #b7791f; --bad: #c0392b;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  button, input, select, textarea { font: inherit; }
+  button { cursor: pointer; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 7px 12px; }
+  button.primario { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.link { border: 0; background: none; color: var(--accent); padding: 0; }
+  input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  label { display: block; font-size: 12px; color: var(--quiet); margin: 10px 0 4px; }
+  .oculto { display: none !important; }
+
+  /* barra superior */
+  header { display: flex; align-items: center; gap: 18px; padding: 10px 20px; background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  header .marca { font-weight: 700; }
+  header .marca b { color: var(--accent); }
+  nav { display: flex; gap: 4px; }
+  nav button { border: 0; background: none; padding: 8px 12px; color: var(--quiet); }
+  nav button.activo { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); border-radius: 0; }
+  header .derecha { margin-left: auto; display: flex; gap: 10px; align-items: center; color: var(--quiet); }
+  #buscar { width: 240px; }
+  @media (max-width: 700px) {
+    header { flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
+    header .derecha { margin-left: 0; width: 100%; }
+    #buscar { flex: 1; width: auto; }
+    #usuario { display: none; }
+    main { padding: 12px !important; }
+    .columna { flex-basis: 82vw; }
+  }
+
+  /* login */
+  #login { max-width: 380px; margin: 12vh auto; background: #fff; padding: 28px; border-radius: 14px; border: 1px solid var(--line); }
+  #login h1 { font-size: 20px; margin: 0 0 6px; }
+  #login p { color: var(--quiet); margin: 0 0 14px; }
+
+  /* pipeline */
+  #vista-pipeline, #vista-hoy { padding: 16px 20px; }
+  .barra { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .barra .resumen { color: var(--quiet); }
+  .tablero { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 12px; align-items: flex-start; }
+  .columna { flex: 0 0 250px; background: #eeecf2; border-radius: var(--radius); padding: 10px; min-height: 120px; }
+  .columna.sobre { outline: 2px dashed var(--accent); }
+  .columna h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .03em; display: flex; justify-content: space-between; }
+  .columna h3 span { color: var(--quiet); font-weight: 400; }
+  .tarjeta { background: var(--card); border-radius: 8px; padding: 10px; margin-bottom: 8px; border: 1px solid var(--line); cursor: pointer; }
+  .tarjeta:hover { border-color: var(--accent); }
+  .tarjeta .nombre { font-weight: 600; }
+  .tarjeta .sub { color: var(--quiet); font-size: 12px; }
+  .tarjeta .pie { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; }
+  .chip { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+  .dias-ok { color: var(--ok); } .dias-warn { color: var(--warn); } .dias-bad { color: var(--bad); font-weight: 600; }
+
+  /* lista de contactos */
+  #vista-contactos { padding: 16px 20px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: var(--radius); overflow: hidden; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; color: var(--quiet); font-weight: 600; background: #faf9fc; }
+  tbody tr { cursor: pointer; } tbody tr:hover { background: #fcf7fa; }
+
+  /* hoy */
+  .hoy { max-width: 820px; }
+  .hoy h2:first-child { margin-top: 4px; }
+  .hoy h2 { font-size: 15px; margin: 22px 0 8px; display: flex; gap: 8px; align-items: baseline; }
+  .hoy h2 span { color: var(--quiet); font-weight: 400; font-size: 13px; }
+  .item { display: flex; gap: 10px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 6px; }
+  .item .que { flex: 1; cursor: pointer; }
+  .item .que small { display: block; color: var(--quiet); }
+  .item .cuando { font-size: 12px; white-space: nowrap; }
+  .item input[type=checkbox] { width: 18px; height: 18px; }
+  .vacio { color: var(--quiet); font-size: 13px; padding: 4px 0; }
+  .form-linea { display: flex; gap: 6px; flex-wrap: wrap; }
+  .form-linea input[name=titulo] { flex: 1; min-width: 180px; }
+  .form-linea input[type=date] { width: auto; }
+  /* ficha */
+  #ficha { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: #fff; border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0,0,0,.06); overflow-y: auto; z-index: 10; padding: 20px 24px 40px; }
+  #ficha h2 { margin: 0; font-size: 20px; }
+  #ficha .cerrar { position: absolute; top: 14px; right: 16px; }
+  #ficha section { margin-top: 20px; }
+  #ficha h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--quiet); }
+  .datos { display: grid; grid-template-columns: 110px 1fr; gap: 4px 10px; }
+  .datos dt { color: var(--quiet); } .datos dd { margin: 0; }
+  .op { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+  .op .fila { display: flex; gap: 8px; align-items: center; }
+  .historial li { margin-bottom: 8px; list-style: none; }
+  .historial { padding: 0; margin: 0; }
+  .historial .cuando { color: var(--quiet); font-size: 12px; }
+  .wa { background: #25d366; border-color: #25d366; color: #fff; font-weight: 600; text-decoration: none; padding: 6px 10px; border-radius: 8px; font-size: 13px; }
+
+  /* modal */
+  #modal-fondo { position: fixed; inset: 0; background: rgba(20,16,30,.35); z-index: 20; display: flex; align-items: center; justify-content: center; }
+  #modal { background: #fff; border-radius: 14px; padding: 22px; width: min(440px, 92%); }
+  #modal h3 { margin: 0 0 4px; }
+  #modal .acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  #aviso { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; z-index: 30; max-width: 90%; }
+  #aviso.error { background: var(--bad); }
+</style>
+</head>
+<body>
+
+<!-- ======================= LOGIN ======================= -->
+<div id="login" class="oculto">
+  <h1>CRM <span style="color:var(--accent)">VB</span></h1>
+  <p>Ingresá tu email. Te llega un link para entrar, sin contraseña.</p>
+  <form id="form-login">
+    <input id="login-email" type="email" placeholder="tu@email.com" required>
+    <button class="primario" style="width:100%;margin-top:12px">Enviarme el link</button>
+  </form>
+  <p id="login-estado" style="margin-top:14px"></p>
+</div>
+
+<!-- ======================= APP ======================= -->
+<div id="app" class="oculto">
+  <header>
+    <div class="marca">CRM <b>VB</b></div>
+    <nav>
+      <button data-vista="hoy" class="activo">Hoy</button>
+      <button data-vista="pipeline">Pipeline</button>
+      <button data-vista="contactos">Contactos</button>
+    </nav>
+    <div class="derecha">
+      <input id="buscar" placeholder="Buscar persona o marca">
+      <span id="usuario"></span>
+      <button class="link" id="salir">Salir</button>
+    </div>
+  </header>
+
+  <main id="vista-hoy"><div class="hoy" id="hoy"></div></main>
+
+  <main id="vista-pipeline" class="oculto">
+    <div class="barra">
+      <button class="primario" id="nueva">+ Nueva oportunidad</button>
+      <label style="margin:0;display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="ver-cerradas" style="width:auto"> Ver cerradas</label>
+      <span class="resumen" id="resumen"></span>
+    </div>
+    <div class="tablero" id="tablero"></div>
+  </main>
+
+  <main id="vista-contactos" class="oculto">
+    <table>
+      <thead><tr><th>Persona</th><th>Marca</th><th>Email</th><th>WhatsApp</th><th>Oportunidades</th></tr></thead>
+      <tbody id="lista-contactos"></tbody>
+    </table>
+  </main>
+</div>
+
+<aside id="ficha" class="oculto"></aside>
+<div id="modal-fondo" class="oculto"><div id="modal"></div></div>
+<div id="aviso" class="oculto"></div>
+
+<script>
+/* =====================================================================
+   CONFIGURACIÓN: los dos datos de tu proyecto de Supabase
+   (Supabase > Project Settings > API). La "anon key" es pública por diseño:
+   los datos están protegidos por las reglas de la base, no por esta clave.
+   ===================================================================== */
+const SUPABASE_URL = 'https://fkmgiakvcvuixlxxxyty.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_-2SPm_rmtaVn24L_ckIFkw_ci5vyjKY'; // Supabase > Project Settings > API Keys > Publishable key (o la anon key)
+
+/* ----- listas fijas (iguales a la base) ----- */
+const ETAPAS_ABIERTAS = ['NUEVO LEAD', 'FORMULARIO ENVIADO', 'FORMULARIO RECIBIDO', 'CALIFICA', 'CALIFICA ASESORÍA',
+  'REUNIÓN AGENDADA', 'PROPUESTA ENVIADA', 'AVANZAMOS', 'STAND BY'];
+const ETAPAS_CERRADAS = ['GANADA', 'PERDIDA', 'NO CALIFICA'];
+const MOTIVOS = ['Falta de presupuesto', 'No es el momento', 'No responde', 'No cumple requisitos',
+  'Invirtió en otros espacios', 'Falta de tiempo', 'Otros motivos'];
+const FUENTES = ['Whatsapp', 'Instagram', 'Recom. personal', 'Llamada de venta', 'Web', 'Landing', 'Meta Lead Ads', 'Otro'];
+const TIPOS_NEGOCIO = ['E-COMMERCE', 'SERVICIO', 'MARCA PERSONAL', 'INFOPRODUCTO', 'OTRO'];
+
+/* =====================================================================
+   Conexión con Supabase (sin librerías externas)
+   ===================================================================== */
+const sesion = {
+  get token() { return localStorage.getItem('vb_token'); },
+  get refresh() { return localStorage.getItem('vb_refresh'); },
+  get email() { return localStorage.getItem('vb_email'); },
+  guardar(t, r, e, vence) {
+    localStorage.setItem('vb_token', t); localStorage.setItem('vb_refresh', r);
+    if (e) localStorage.setItem('vb_email', e);
+    localStorage.setItem('vb_vence', String(vence));
+  },
+  borrar() { ['vb_token', 'vb_refresh', 'vb_email', 'vb_vence'].forEach(k => localStorage.removeItem(k)); }
+};
+
+async function renovarSiHaceFalta() {
+  const vence = Number(localStorage.getItem('vb_vence') || 0);
+  if (!sesion.refresh || Date.now() < vence - 60000) return;
+  const r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+    method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: sesion.refresh })
+  });
+  if (!r.ok) { sesion.borrar(); location.reload(); return; }
+  const d = await r.json();
+  sesion.guardar(d.access_token, d.refresh_token, d.user && d.user.email, Date.now() + d.expires_in * 1000);
+}
+
+async function api(ruta, opciones = {}) {
+  await renovarSiHaceFalta();
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${ruta}`, {
+    ...opciones,
+    headers: {
+      apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${sesion.token}`,
+      'Content-Type': 'application/json', Prefer: 'return=representation', ...(opciones.headers || {})
+    }
+  });
+  if (r.status === 401) { sesion.borrar(); location.reload(); return; }
+  const texto = await r.text();
+  const datos = texto ? JSON.parse(texto) : null;
+  if (!r.ok) throw new Error(traducirError(datos));
+  return datos;
+}
+
+function traducirError(d) {
+  const m = (d && (d.message || d.msg)) || 'Error desconocido';
+  if (m.includes('motivo_segun_etapa')) return 'PERDIDA y NO CALIFICA necesitan un motivo.';
+  if (m.includes('ganada_con_servicio')) return 'Para marcar GANADA hay que elegir el servicio.';
+  if (m.includes('contactos_email_key')) return 'Ya existe un contacto con ese email.';
+  if (m.includes('contactos_whatsapp_key')) return 'Ya existe un contacto con ese WhatsApp.';
+  if (m.includes('contactos_whatsapp_check')) return 'El WhatsApp tiene que tener el formato +5493511234567.';
+  if (m.includes('row-level security')) return 'Tu usuario no tiene permiso para esto.';
+  return m;
+}
+
+/* ----- login con link por email ----- */
+async function pedirLink(email) {
+  const volver = location.origin + location.pathname;
+  const r = await fetch(`${SUPABASE_URL}/auth/v1/otp?redirect_to=${encodeURIComponent(volver)}`, {
+    method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, create_user: true, options: { email_redirect_to: volver } })
+  });
+  if (!r.ok) throw new Error(traducirError(await r.json().catch(() => ({}))));
+}
+
+function leerSesionDelLink() {
+  if (!location.hash.includes('access_token')) return;
+  const p = new URLSearchParams(location.hash.slice(1));
+  const token = p.get('access_token');
+  let email = '';
+  try { email = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email; } catch (e) {}
+  sesion.guardar(token, p.get('refresh_token'), email, Date.now() + Number(p.get('expires_in') || 3600) * 1000);
+  history.replaceState(null, '', location.pathname);
+}
+
+/* =====================================================================
+   Utilidades de pantalla
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const fechaCorta = f => f ? new Date(f.length === 10 ? f + 'T12:00:00' : f).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '';
+const diasDesde = f => f ? Math.floor((Date.now() - new Date(f.length === 10 ? f + 'T12:00:00' : f)) / 864e5) : null;
+
+function aviso(texto, error = false) {
+  const a = $('#aviso');
+  a.textContent = texto; a.className = error ? 'error' : '';
+  clearTimeout(aviso.t); aviso.t = setTimeout(() => a.className = 'oculto', error ? 6000 : 2500);
+}
+
+function opciones(lista, elegido, vacio) {
+  return (vacio ? `<option value="">${vacio}</option>` : '') +
+    lista.map(o => { const v = typeof o === 'string' ? o : o.v; const t = typeof o === 'string' ? o : o.t;
+      return `<option value="${esc(v)}" ${v === elegido ? 'selected' : ''}>${esc(t)}</option>`; }).join('');
+}
+
+function modal(html) {
+  $('#modal').innerHTML = html;
+  $('#modal-fondo').classList.remove('oculto');
+  return new Promise(resolver => {
+    $('#modal').onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); cerrarModal(); resolver(Object.fromEntries(f)); };
+    $('#modal').querySelectorAll('[data-cancelar]').forEach(b => b.onclick = () => { cerrarModal(); resolver(null); });
+  });
+}
+function cerrarModal() { $('#modal-fondo').classList.add('oculto'); }
+
+/* =====================================================================
+   Datos
+   ===================================================================== */
+let SERVICIOS = [];
+let OPORTUNIDADES = [];
+
+async function cargarServicios() {
+  SERVICIOS = await api('servicios?select=codigo,nombre,camino&activo=eq.true&order=codigo');
+}
+
+async function cargarOportunidades() {
+  const cerradas = $('#ver-cerradas').checked;
+  const etapas = cerradas ? ETAPAS_ABIERTAS.concat(ETAPAS_CERRADAS) : ETAPAS_ABIERTAS;
+  const filtro = `etapa=in.(${etapas.map(e => `"${e}"`).join(',')})`;
+  OPORTUNIDADES = await api(
+    `oportunidades?select=id,etapa,fecha_apertura,fecha_cierre,proxima_accion,proxima_accion_fecha,servicio_interes,actualizado_en,` +
+    `contacto:contactos(id,nombre,apellido,email,whatsapp,interacciones(ocurrido_en,canal)),cuenta:cuentas(marca)` +
+    `&${encodeURI(filtro)}&order=fecha_apertura.desc`);
+}
+
+function ultimaActividad(o) {
+  const fechas = (o.contacto.interacciones || []).filter(i => i.canal !== 'sistema').map(i => i.ocurrido_en);
+  fechas.push(o.fecha_apertura);
+  return fechas.sort().pop();
+}
+
+/* =====================================================================
+   Pipeline
+   ===================================================================== */
+function nombreCompleto(c) { return [c.nombre, c.apellido].filter(Boolean).join(' '); }
+
+function dibujarPipeline() {
+  const q = $('#buscar').value.trim().toLowerCase();
+  const visibles = OPORTUNIDADES.filter(o => !q ||
+    nombreCompleto(o.contacto).toLowerCase().includes(q) || (o.cuenta && o.cuenta.marca.toLowerCase().includes(q)) ||
+    (o.contacto.email || '').toLowerCase().includes(q));
+  const etapas = $('#ver-cerradas').checked ? ETAPAS_ABIERTAS.concat(ETAPAS_CERRADAS) : ETAPAS_ABIERTAS;
+  const abiertas = visibles.filter(o => ETAPAS_ABIERTAS.includes(o.etapa)).length;
+  $('#resumen').textContent = `${abiertas} oportunidades abiertas`;
+
+  $('#tablero').innerHTML = etapas.map(etapa => {
+    const ops = visibles.filter(o => o.etapa === etapa);
+    return `<div class="columna" data-etapa="${esc(etapa)}">
+      <h3>${esc(etapa)} <span>${ops.length}</span></h3>
+      ${ops.map(tarjeta).join('')}
+    </div>`;
+  }).join('');
+
+  document.querySelectorAll('.tarjeta').forEach(t => {
+    t.onclick = () => abrirFicha(t.dataset.contacto);
+    t.ondragstart = e => e.dataTransfer.setData('text/plain', t.dataset.id);
+  });
+  document.querySelectorAll('.columna').forEach(col => {
+    col.ondragover = e => { e.preventDefault(); col.classList.add('sobre'); };
+    col.ondragleave = () => col.classList.remove('sobre');
+    col.ondrop = e => { e.preventDefault(); col.classList.remove('sobre'); cambiarEtapa(e.dataTransfer.getData('text/plain'), col.dataset.etapa); };
+  });
+}
+
+function tarjeta(o) {
+  const ult = ultimaActividad(o);
+  const d = diasDesde(ult);
+  const clase = ETAPAS_CERRADAS.includes(o.etapa) ? '' : d > 14 ? 'dias-bad' : d > 7 ? 'dias-warn' : 'dias-ok';
+  return `<div class="tarjeta" draggable="true" data-id="${o.id}" data-contacto="${o.contacto.id}">
+    <div class="nombre">${esc(nombreCompleto(o.contacto))}</div>
+    <div class="sub">${esc(o.cuenta ? o.cuenta.marca : '')}</div>
+    ${o.proxima_accion ? `<div class="sub" style="margin-top:4px">→ ${esc(o.proxima_accion)}</div>` : ''}
+    <div class="pie">
+      <span>${o.servicio_interes ? `<span class="chip">${esc(o.servicio_interes)}</span>` : ''}</span>
+      <span class="${clase}" title="Días desde el último contacto">${d === null ? '' : d === 0 ? 'hoy' : d + ' d'}</span>
+    </div>
+  </div>`;
+}
+
+async function cambiarEtapa(id, etapa) {
+  const o = OPORTUNIDADES.find(x => x.id === id);
+  if (!o || o.etapa === etapa) return;
+  const cambio = { etapa };
+  if (etapa === 'PERDIDA' || etapa === 'NO CALIFICA') {
+    const r = await modal(`<form><h3>${esc(etapa)}</h3><p style="color:var(--quiet);margin:0">${esc(nombreCompleto(o.contacto))}</p>
+      <label>Motivo</label><select name="motivo" required>${opciones(MOTIVOS, '', 'Elegí un motivo')}</select>
+      <div class="acciones"><button type="button" data-cancelar>Cancelar</button><button class="primario">Guardar</button></div></form>`);
+    if (!r) return;
+    cambio.motivo_cierre = r.motivo;
+  }
+  if (etapa === 'GANADA') {
+    const r = await modal(`<form><h3>GANADA</h3><p style="color:var(--quiet);margin:0">${esc(nombreCompleto(o.contacto))}</p>
+      <label>Servicio contratado</label><select name="servicio" required>${opciones(SERVICIOS.map(s => ({ v: s.codigo, t: `${s.nombre} · ${s.camino}` })), o.servicio_interes || '', 'Elegí el servicio')}</select>
+      <div class="acciones"><button type="button" data-cancelar>Cancelar</button><button class="primario">Guardar</button></div></form>`);
+    if (!r) return;
+    cambio.servicio_interes = r.servicio;
+  }
+  if (etapa === 'STAND BY') {
+    const r = await modal(`<form><h3>STAND BY</h3><p style="color:var(--quiet);margin:0">¿Cuándo la retomamos?</p>
+      <label>Fecha para reactivar</label><input type="date" name="reactivar" required min="${hoy()}">
+      <div class="acciones"><button type="button" data-cancelar>Cancelar</button><button class="primario">Guardar</button></div></form>`);
+    if (!r) return;
+    cambio.reactivar_el = r.reactivar;
+  }
+  try {
+    await api(`oportunidades?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(cambio) });
+    aviso(`${nombreCompleto(o.contacto)} pasó a ${etapa}`);
+    await refrescar();
+  } catch (e) { aviso(e.message, true); }
+}
+
+/* =====================================================================
+   Nueva oportunidad
+   ===================================================================== */
+async function nuevaOportunidad() {
+  const r = await modal(`<form><h3>Nueva oportunidad</h3>
+    <label>Nombre y apellido</label><input name="nombre" required>
+    <label>Email</label><input name="email" type="email">
+    <label>WhatsApp (con código de país)</label><input name="whatsapp" placeholder="+5493511234567">
+    <label>Marca</label><input name="marca">
+    <label>Tipo de negocio</label><select name="tipo">${opciones(TIPOS_NEGOCIO, '', '—')}</select>
+    <label>Cómo llegó</label><select name="fuente">${opciones(FUENTES, '', '—')}</select>
+    <div class="acciones"><button type="button" data-cancelar>Cancelar</button><button class="primario">Crear</button></div></form>`);
+  if (!r) return;
+  try {
+    const email = r.email.trim().toLowerCase();
+    const wa = normalizarWa(r.whatsapp);
+    if (!email && !wa) throw new Error('Hace falta email o WhatsApp.');
+    // si la persona ya existe, se le suma una oportunidad nueva
+    const filtros = [email && `email.eq.${email}`, wa && `whatsapp.eq.${encodeURIComponent(wa)}`].filter(Boolean).join(',');
+    let [contacto] = await api(`contactos?select=id&or=(${filtros})`);
+    if (contacto) {
+      const abiertas = await api(`oportunidades?select=etapa&contacto_id=eq.${contacto.id}&etapa=in.(${ETAPAS_ABIERTAS.map(e => `"${e}"`).join(',')})`.replace(/ /g, '%20'));
+      if (abiertas.length) { aviso(`Esta persona ya tiene una oportunidad abierta en ${abiertas[0].etapa}. Te abro su ficha.`, true); abrirFicha(contacto.id); return; }
+    }
+    if (!contacto) {
+      const partes = r.nombre.trim().split(/\s+/);
+      [contacto] = await api('contactos', { method: 'POST', body: JSON.stringify({
+        nombre: partes.shift(), apellido: partes.join(' ') || null, email: email || null, whatsapp: wa || null,
+        fuente_original: r.fuente || null }) });
+    }
+    let cuenta_id = null;
+    if (r.marca.trim()) {
+      let [cuenta] = await api(`cuentas?select=id&marca=ilike.${encodeURIComponent(r.marca.trim())}`);
+      if (!cuenta) [cuenta] = await api('cuentas', { method: 'POST', body: JSON.stringify({ marca: r.marca.trim(), tipo_negocio: r.tipo || null }) });
+      cuenta_id = cuenta.id;
+    }
+    await api('oportunidades', { method: 'POST', body: JSON.stringify({ contacto_id: contacto.id, cuenta_id, fuente: r.fuente || null }) });
+    aviso('Oportunidad creada en NUEVO LEAD');
+    await refrescar();
+  } catch (e) { aviso(e.message, true); }
+}
+
+function normalizarWa(t) {
+  // Devuelve +549XXXXXXXXXX para números de Argentina escritos de cualquier forma
+  // (0351 15 512-3456, 351 5123456, +54 9 351…). Otros países: escribirlos con +.
+  const crudo = String(t || '').trim();
+  let d = crudo.replace(/\D/g, '');
+  if (!d) return '';
+  if (crudo.startsWith('00')) d = d.slice(2);
+  if (/^549\d{10}$/.test(d)) return '+' + d;
+  if (/^54\d{10}$/.test(d)) return '+549' + d.slice(2);
+  if (crudo.startsWith('+') || crudo.startsWith('00')) return '+' + d;
+  d = d.replace(/^0+/, '');
+  if (d.length === 12) {
+    for (const area of [2, 3, 4]) {
+      if (area === 2 && !d.startsWith('11')) continue;
+      if (d.substr(area, 2) === '15') return '+549' + d.slice(0, area) + d.slice(area + 2);
+    }
+  }
+  if (d.length === 10) return '+549' + d;
+  return '+' + d;
+}
+
+/* =====================================================================
+   Ficha de contacto
+   ===================================================================== */
+async function abrirFicha(contactoId) {
+  const f = $('#ficha');
+  f.classList.remove('oculto');
+  f.innerHTML = '<p style="color:var(--quiet)">Cargando…</p>';
+  try {
+    const [c] = await api(`contactos?id=eq.${contactoId}&select=*,cuenta:cuentas(marca),` +
+      `oportunidades(id,etapa,fecha_apertura,fecha_cierre,motivo_cierre,servicio_interes,proxima_accion,proxima_accion_fecha,reactivar_el,notas,cuenta:cuentas(marca)),` +
+      `interacciones(id,canal,entrante,plantilla,contenido,ocurrido_en,autor:equipo(nombre))`);
+    const contratos = await api(`contratos?contacto_id=eq.${contactoId}&select=servicio,estado,fecha_inicio,fecha_fin,honorario_actual,honorario,moneda_pago,cuenta:cuentas(marca)&order=fecha_inicio.desc`);
+    dibujarFicha(c, contratos);
+  } catch (e) { f.innerHTML = `<p>${esc(e.message)}</p>`; }
+}
+
+function dibujarFicha(c, contratos) {
+  const ops = (c.oportunidades || []).sort((a, b) => b.fecha_apertura.localeCompare(a.fecha_apertura));
+  const hist = (c.interacciones || []).sort((a, b) => b.ocurrido_en.localeCompare(a.ocurrido_en));
+  const wa = c.whatsapp ? `<a class="wa" href="https://wa.me/${c.whatsapp.replace('+', '')}" target="_blank">WhatsApp</a>` : '';
+  $('#ficha').innerHTML = `
+    <button class="cerrar" onclick="document.getElementById('ficha').classList.add('oculto')">Cerrar</button>
+    <h2>${esc(nombreCompleto(c))}</h2>
+    <div style="color:var(--quiet);margin:2px 0 10px">${esc(c.cuenta ? c.cuenta.marca : '')}</div>
+    ${wa}
+    <section><h4>Datos</h4><dl class="datos">
+      <dt>Email</dt><dd>${esc(c.email || '')}${c.email_alternativo ? `<br><span style="color:var(--quiet)">${esc(c.email_alternativo)}</span>` : ''}</dd>
+      <dt>WhatsApp</dt><dd>${esc(c.whatsapp || '')}</dd>
+      <dt>País</dt><dd>${esc(c.pais || '')}</dd>
+      <dt>Llegó por</dt><dd>${esc(c.fuente_original || '')}</dd>
+    </dl></section>
+
+    <section><h4>Oportunidades (${ops.length})</h4>
+      ${ops.map(o => `<div class="op">
+        <div class="fila"><select data-op="${o.id}" style="width:auto">${opciones(ETAPAS_ABIERTAS.concat(ETAPAS_CERRADAS), o.etapa)}</select>
+          <span style="color:var(--quiet)">desde ${fechaCorta(o.fecha_apertura)}${o.fecha_cierre ? ' · cerró ' + fechaCorta(o.fecha_cierre) : ''}</span></div>
+        ${o.cuenta ? `<div class="sub">${esc(o.cuenta.marca)}</div>` : ''}
+        ${o.servicio_interes ? `<div><span class="chip">${esc(o.servicio_interes)}</span></div>` : ''}
+        ${o.motivo_cierre ? `<div style="color:var(--bad)">Motivo: ${esc(o.motivo_cierre)}</div>` : ''}
+        ${ETAPAS_ABIERTAS.includes(o.etapa) ? `<form class="form-linea form-prox" data-op="${o.id}" data-standby="${o.etapa === 'STAND BY'}" style="margin-top:6px">
+            <input name="titulo" value="${esc(o.proxima_accion || '')}" placeholder="Próxima acción (ej: mandar propuesta)">
+            <input name="fecha" type="date" value="${(o.etapa === 'STAND BY' ? o.reactivar_el : o.proxima_accion_fecha) || ''}" title="${o.etapa === 'STAND BY' ? 'Retomar el' : 'Para cuándo'}">
+            <button>Guardar</button></form>`
+          : o.proxima_accion ? `<div>→ ${esc(o.proxima_accion)}</div>` : ''}
+        ${o.notas ? `<div style="color:var(--quiet);white-space:pre-wrap;margin-top:4px">${esc(o.notas)}</div>` : ''}
+      </div>`).join('')}
+    </section>
+
+    ${contratos.length ? `<section><h4>Contratos (${contratos.length})</h4>
+      ${contratos.map(k => `<div class="op"><b>${esc(k.servicio)}</b> · ${esc(k.estado)}
+        <div class="sub">${esc(k.cuenta ? k.cuenta.marca : '')} · ${fechaCorta(k.fecha_inicio)}${k.fecha_fin ? ' a ' + fechaCorta(k.fecha_fin) : ''}
+        · USD ${esc(k.honorario_actual || k.honorario)} · paga en ${esc(k.moneda_pago || 'USD')}</div></div>`).join('')}
+    </section>` : ''}
+
+    <section><h4>Historial</h4>
+      <form id="form-nota"><textarea name="nota" rows="2" placeholder="Agregar una nota (qué hablaron, qué sigue)…" required></textarea>
+        <button class="primario" style="margin-top:6px">Guardar nota</button></form>
+      <ul class="historial" style="margin-top:12px">
+        ${hist.map(i => `<li><div class="cuando">${fechaCorta(i.ocurrido_en)} · ${esc(i.canal)}${i.plantilla ? ' · ' + esc(i.plantilla) : ''}${i.autor ? ' · ' + esc(i.autor.nombre) : ''}</div>
+          <div style="white-space:pre-wrap">${esc(i.contenido || '')}</div></li>`).join('') || '<li class="cuando">Sin movimientos todavía</li>'}
+      </ul>
+    </section>`;
+
+  $('#ficha').querySelectorAll('select[data-op]').forEach(s => s.onchange = async () => {
+    await cambiarEtapa(s.dataset.op, s.value);
+    abrirFicha(c.id);
+  });
+  $('#ficha').querySelectorAll('.form-prox').forEach(f => f.onsubmit = async e => {
+    e.preventDefault();
+    const d = new FormData(f), cambio = { proxima_accion: d.get('titulo').trim() || null };
+    cambio[f.dataset.standby === 'true' ? 'reactivar_el' : 'proxima_accion_fecha'] = d.get('fecha') || null;
+    try { await api(`oportunidades?id=eq.${f.dataset.op}`, { method: 'PATCH', body: JSON.stringify(cambio) }); aviso('Guardado'); refrescar(); }
+    catch (err) { aviso(err.message, true); }
+  });
+  $('#form-nota').onsubmit = async e => {
+    e.preventDefault();
+    const texto = new FormData(e.target).get('nota').trim();
+    try {
+      const op = ops.find(o => ETAPAS_ABIERTAS.includes(o.etapa));
+      await api('interacciones', { method: 'POST', body: JSON.stringify({ contacto_id: c.id, oportunidad_id: op ? op.id : null, canal: 'nota', contenido: texto, autor_id: YO ? YO.id : null }) });
+      aviso('Nota guardada');
+      abrirFicha(c.id);
+      refrescar();
+    } catch (err) { aviso(err.message, true); }
+  };
+}
+
+/* =====================================================================
+   Hoy: lo que hay que hacer en el día
+   ===================================================================== */
+let HOY = {};
+const sumarDias = (f, n) => { const d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const primeroDeMes = (f, mas = 0) => { const d = new Date(f.slice(0, 7) + '-01T12:00:00'); d.setMonth(d.getMonth() + mas); return d.toISOString().slice(0, 10); };
+const NOMBRE_MES = f => new Date(f + 'T12:00:00').toLocaleDateString('es-AR', { month: 'long' });
+
+async function cargarHoy() {
+  const abiertas = `etapa=in.(${ETAPAS_ABIERTAS.map(e => `"${e}"`).join(',')})`.replace(/ /g, '%20');
+  const desde = primeroDeMes(hoy(), -1);
+  const [tareas, ops, config, contratos, cobros] = await Promise.all([
+    api(`tareas?select=id,titulo,vence_el,automatica,asignada:equipo(nombre),oportunidad:oportunidades(contacto_id,contacto:contactos(nombre,apellido))&hecha=eq.false&order=vence_el`),
+    api(`oportunidades?select=id,etapa,fecha_apertura,proxima_accion,proxima_accion_fecha,reactivar_el,` +
+        `contacto:contactos(id,nombre,apellido,whatsapp,interacciones(ocurrido_en,canal)),cuenta:cuentas(marca)&${abiertas}`),
+    api('configuracion?select=clave,valor'),
+    api(`contratos?select=id,contacto_id,cuenta_id,servicio,dia_cobro,fecha_inicio,moneda_pago,cuenta:cuentas(marca),contacto:contactos(nombre,apellido),servicios(facturacion)&estado=eq.ACTIVO`),
+    api(`cobros?select=contrato_id,contacto_id,periodo,estado&periodo=gte.${desde}&estado=neq.ANULADO`)
+  ]);
+  HOY = { tareas, ops, contratos, cobros, cfg: Object.fromEntries(config.map(c => [c.clave, c.valor])) };
+}
+
+function seguimientos() {
+  const { ops, cfg } = HOY, t = hoy();
+  const diasPropuesta = Number(cfg['dias_CAP-11'] || 3), diasManual = Number(cfg.seguimiento_manual_dias || 5);
+  const lista = [];
+  for (const o of ops) {
+    const nombre = nombreCompleto(o.contacto), marca = o.cuenta ? o.cuenta.marca : '';
+    const d = diasDesde(ultimaActividad(o));
+    if (o.etapa === 'STAND BY') {
+      if (o.reactivar_el && o.reactivar_el <= t) lista.push({ o, nombre, marca, que: 'Retomar: salía de STAND BY el ' + fechaCorta(o.reactivar_el), orden: 0 });
+      else if (!o.reactivar_el) lista.push({ o, nombre, marca, que: 'STAND BY sin fecha para retomar: abrí la ficha y poné cuándo', orden: 4 });
+      continue;
+    }
+    if (o.proxima_accion_fecha && o.proxima_accion_fecha <= t)
+      lista.push({ o, nombre, marca, que: o.proxima_accion || 'Próxima acción', cuando: o.proxima_accion_fecha, orden: 1 });
+    else if (o.etapa === 'PROPUESTA ENVIADA' && d >= diasPropuesta)
+      lista.push({ o, nombre, marca, que: `Re-contactar por la propuesta (CAP-11) · ${d} días sin respuesta`, orden: 2 });
+    else if (d >= diasManual)
+      lista.push({ o, nombre, marca, que: `${o.etapa} · ${d} días sin contacto${o.proxima_accion ? ' · → ' + o.proxima_accion : ''}`, orden: 3 });
+  }
+  return lista.sort((a, b) => a.orden - b.orden);
+}
+
+function cobrosPendientes() {
+  const { contratos, cobros, cfg } = HOY, t = hoy();
+  const gracia = Number(cfg.aviso_cobro_vencido_dias || 4);
+  const lista = [];
+  for (const k of contratos) {
+    if (!k.dia_cobro || !/mensual/i.test((k.servicios && k.servicios.facturacion) || '')) continue;
+    for (const mas of [-1, 0]) {
+      const periodo = primeroDeMes(t, mas);
+      if (periodo < primeroDeMes(k.fecha_inicio)) continue;
+      const dia = Math.min(k.dia_cobro, 28);
+      const fechaCobro = sumarDias(periodo, dia - 1);
+      if (fechaCobro > sumarDias(t, 3)) continue;           // falta más de 3 días
+      // Un pago del mes cuenta para la marca entera: a veces se cobran dos servicios juntos en un solo pago.
+      const mismaMarca = new Set(contratos.filter(x => (x.cuenta_id && x.cuenta_id === k.cuenta_id) || x.contacto_id === k.contacto_id).map(x => x.id));
+      const cobrado = cobros.some(c => c.periodo === periodo && (mismaMarca.has(c.contrato_id) || c.contacto_id === k.contacto_id));
+      if (cobrado) continue;
+      const vencido = sumarDias(fechaCobro, gracia) < t;
+      lista.push({ k, periodo, fechaCobro, vencido });
+    }
+  }
+  // una sola fila por marca y mes (si tiene dos servicios, se muestran juntos)
+  const juntos = {};
+  for (const x of lista) {
+    const clave = (x.k.cuenta_id || x.k.contacto_id) + x.periodo;
+    if (juntos[clave]) { juntos[clave].k = { ...juntos[clave].k, servicio: juntos[clave].k.servicio + ' + ' + x.k.servicio }; }
+    else juntos[clave] = { ...x };
+  }
+  return Object.values(juntos).sort((a, b) => a.fechaCobro.localeCompare(b.fechaCobro));
+}
+
+function dibujarHoy() {
+  const t = hoy();
+  const tareas = HOY.tareas.filter(x => x.vence_el <= t);
+  const proximas = HOY.tareas.filter(x => x.vence_el > t).slice(0, 5);
+  const segs = seguimientos();
+  const cobros = cobrosPendientes();
+  const fila = (x, extra = '') => `<div class="item">${extra}
+      <div class="que" ${x.contacto ? `data-contacto="${x.contacto}"` : ''}>${x.titulo}${x.sub ? `<small>${x.sub}</small>` : ''}</div>
+      <span class="cuando ${x.clase || ''}">${x.cuando || ''}</span></div>`;
+  const tareaFila = x => fila({
+    titulo: esc(x.titulo), contacto: x.oportunidad && x.oportunidad.contacto_id,
+    sub: [x.oportunidad && esc(nombreCompleto(x.oportunidad.contacto)), x.asignada && esc(x.asignada.nombre)].filter(Boolean).join(' · '),
+    cuando: x.vence_el < t ? 'vencida ' + fechaCorta(x.vence_el) : x.vence_el === t ? 'hoy' : fechaCorta(x.vence_el),
+    clase: x.vence_el < t ? 'dias-bad' : ''
+  }, `<input type="checkbox" data-tarea="${x.id}" title="Marcar como hecha">`);
+
+  $('#hoy').innerHTML = `
+    <h2>Tareas de hoy <span>${tareas.length}</span></h2>
+    ${tareas.map(tareaFila).join('') || '<div class="vacio">Nada pendiente para hoy.</div>'}
+    <form class="form-linea" id="form-tarea" style="margin-top:8px">
+      <input name="titulo" placeholder="Nueva tarea…" required>
+      <input name="vence" type="date" value="${t}" required>
+      <button class="primario">Agregar</button>
+    </form>
+    ${proximas.length ? `<h2>Próximos días <span>${proximas.length}</span></h2>${proximas.map(tareaFila).join('')}` : ''}
+
+    <h2>Seguimientos <span>${segs.length}</span></h2>
+    ${segs.map(x => fila({
+      titulo: `<b>${esc(x.nombre)}</b>${x.marca ? ' · ' + esc(x.marca) : ''}`, sub: esc(x.que), contacto: x.o.contacto.id,
+      cuando: x.o.contacto.whatsapp ? `<a class="wa" href="https://wa.me/${x.o.contacto.whatsapp.replace('+', '')}" target="_blank">WhatsApp</a>` : ''
+    })).join('') || '<div class="vacio">Todas las oportunidades abiertas están al día.</div>'}
+
+    ${HOY.contratos.length ? `<h2>Cobros <span>${cobros.length}</span></h2>
+    ${cobros.map(x => fila({
+      titulo: `<b>${esc(x.k.cuenta ? x.k.cuenta.marca : nombreCompleto(x.k.contacto))}</b> · ${esc(x.k.servicio)}`,
+      sub: `${NOMBRE_MES(x.periodo)} · se cobra el ${fechaCorta(x.fechaCobro)} · en ${esc(x.k.moneda_pago || 'USD')}`,
+      contacto: x.k.contacto_id, cuando: x.vencido ? 'vencido' : 'por cobrar', clase: x.vencido ? 'dias-bad' : 'dias-warn'
+    })).join('') || '<div class="vacio">No hay cobros pendientes.</div>'}` : ''}`;
+
+  $('#hoy').querySelectorAll('[data-contacto]').forEach(el => el.onclick = () => abrirFicha(el.dataset.contacto));
+  $('#hoy').querySelectorAll('[data-tarea]').forEach(cb => cb.onchange = async () => {
+    try { await api(`tareas?id=eq.${cb.dataset.tarea}`, { method: 'PATCH', body: JSON.stringify({ hecha: true }) }); aviso('Tarea hecha'); refrescar(); }
+    catch (e) { aviso(e.message, true); cb.checked = false; }
+  });
+  $('#form-tarea').onsubmit = async e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    try {
+      await api('tareas', { method: 'POST', body: JSON.stringify({ titulo: f.get('titulo').trim(), vence_el: f.get('vence'), asignada_a: YO ? YO.id : null }) });
+      aviso('Tarea agregada'); refrescar();
+    } catch (err) { aviso(err.message, true); }
+  };
+}
+
+/* =====================================================================
+   Contactos
+   ===================================================================== */
+let CONTACTOS = [];
+async function cargarContactos() {
+  CONTACTOS = await api('contactos?select=id,nombre,apellido,email,whatsapp,cuenta:cuentas(marca),oportunidades(etapa)&order=nombre');
+}
+function dibujarContactos() {
+  const q = $('#buscar').value.trim().toLowerCase();
+  $('#lista-contactos').innerHTML = CONTACTOS.filter(c => !q || nombreCompleto(c).toLowerCase().includes(q) ||
+      (c.email || '').toLowerCase().includes(q) || (c.cuenta && c.cuenta.marca.toLowerCase().includes(q)))
+    .map(c => `<tr data-id="${c.id}"><td>${esc(nombreCompleto(c))}</td><td>${esc(c.cuenta ? c.cuenta.marca : '')}</td>
+      <td>${esc(c.email || '')}</td><td>${esc(c.whatsapp || '')}</td>
+      <td>${(c.oportunidades || []).map(o => `<span class="chip">${esc(o.etapa)}</span>`).join(' ')}</td></tr>`).join('');
+  document.querySelectorAll('#lista-contactos tr').forEach(tr => tr.onclick = () => abrirFicha(tr.dataset.id));
+}
+
+/* =====================================================================
+   Arranque
+   ===================================================================== */
+let vista = 'hoy';
+let YO = null;
+async function refrescar() {
+  if (vista === 'hoy') { await cargarHoy(); dibujarHoy(); }
+  else if (vista === 'pipeline') { await cargarOportunidades(); dibujarPipeline(); }
+  else { await cargarContactos(); dibujarContactos(); }
+}
+
+async function iniciar() {
+  leerSesionDelLink();
+  if (!sesion.token) {
+    $('#login').classList.remove('oculto');
+    $('#form-login').onsubmit = async e => {
+      e.preventDefault();
+      try { await pedirLink($('#login-email').value.trim()); $('#login-estado').textContent = 'Listo. Revisá tu correo y tocá el link para entrar.'; }
+      catch (err) { $('#login-estado').textContent = err.message; }
+    };
+    return;
+  }
+  $('#app').classList.remove('oculto');
+  $('#usuario').textContent = sesion.email || '';
+  $('#salir').onclick = () => { sesion.borrar(); location.reload(); };
+  $('#nueva').onclick = nuevaOportunidad;
+  $('#ver-cerradas').onchange = refrescar;
+  $('#buscar').oninput = () => {
+    if (vista === 'hoy') document.querySelector('nav button[data-vista=pipeline]').click();
+    else if (vista === 'pipeline') dibujarPipeline(); else dibujarContactos();
+  };
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+    vista = b.dataset.vista;
+    document.querySelectorAll('nav button').forEach(x => x.classList.toggle('activo', x === b));
+    $('#vista-hoy').classList.toggle('oculto', vista !== 'hoy');
+    $('#vista-pipeline').classList.toggle('oculto', vista !== 'pipeline');
+    $('#vista-contactos').classList.toggle('oculto', vista !== 'contactos');
+    refrescar();
+  });
+  try {
+    await cargarServicios();
+    // si el email no está en el equipo, la base no devuelve nada
+    const yo = await api(`equipo?select=id,nombre&email=eq.${encodeURIComponent(sesion.email || '')}`);
+    if (!yo.length) { aviso('Tu email no está habilitado en el equipo. Pedile a Vane que te sume.', true); return; }
+    YO = yo[0];
+    await refrescar();
+  } catch (e) { aviso(e.message, true); }
+}
+iniciar();
+</script>
+</body>
+</html>
