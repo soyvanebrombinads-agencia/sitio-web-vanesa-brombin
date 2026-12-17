@@ -172,6 +172,9 @@ setTimeout(function () {
 </script>
 
 <script>
+/* Si en la página quedó una versión vieja del CRM corriendo, se la frena para que no pise esta. */
+['api', 'renovarSiHaceFalta', 'refrescar', 'iniciar', 'cargarHoy', 'dibujarHoy', 'dibujarPipeline', 'dibujarContactos', 'abrirFicha', 'dibujarFicha', 'aviso']
+  .forEach(function (n) { if (typeof window[n] === 'function') window[n] = function () { return new Promise(function () {}); }; });
 (function () { /* todo el CRM queda encerrado acá: así puede cargarse más de una vez sin chocar */
 /* =====================================================================
    CONFIGURACIÓN: los dos datos de tu proyecto de Supabase
