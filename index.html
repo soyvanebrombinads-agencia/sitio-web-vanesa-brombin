@@ -172,6 +172,7 @@ setTimeout(function () {
 </script>
 
 <script>
+(function () { /* todo el CRM queda encerrado acá: así puede cargarse más de una vez sin chocar */
 /* =====================================================================
    CONFIGURACIÓN: los dos datos de tu proyecto de Supabase
    (Supabase > Project Settings > API). La "anon key" es pública por diseño:
@@ -746,6 +747,7 @@ async function iniciar() {
   } catch (e) { aviso(e.message, true); }
 }
 iniciar();
+})();
 </script>
 </body>
 </html>
