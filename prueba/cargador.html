@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>CRM · VB Publicidad Digital</title>
+</head>
+<body style="font-family:system-ui,sans-serif;color:#6b6775;padding:40px;text-align:center">
+<p id="cargando">Cargando el CRM…</p>
+<script>
+/* Este archivo se sube UNA sola vez a DonWeb. Trae siempre la última versión del CRM
+   publicada en GitHub, así las mejoras se publican sin volver a subir nada acá. */
+(function () {
+  var ORIGEN = 'https://raw.githubusercontent.com/soyvanebrombinads-agencia/sitio-web-vanesa-brombin/crm-pages/index.html';
+  function fallo() {
+    var p = document.getElementById('cargando');
+    if (p) p.textContent = 'No se pudo cargar el CRM. Revisá tu conexión y recargá la página.';
+  }
+  fetch(ORIGEN + '?v=' + Math.floor(Date.now() / 60000), { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(function (html) {
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      document.title = doc.title;
+      doc.head.querySelectorAll('style, meta[name=robots]').forEach(function (n) { document.head.appendChild(n); });
+      document.body.removeAttribute('style');
+      var scripts = [];
+      doc.body.querySelectorAll('script').forEach(function (s) { scripts.push(s.textContent); s.remove(); });
+      document.body.innerHTML = doc.body.innerHTML;
+      scripts.forEach(function (codigo) {
+        var s = document.createElement('script');
+        s.textContent = codigo;
+        document.body.appendChild(s);
+      });
+    })
+    .catch(fallo);
+})();
+</script>
+</body>
+</html>
