@@ -493,7 +493,7 @@ function dibujarFicha(c, contratos) {
     <h2>${esc(nombreCompleto(c))}</h2>
     <div style="color:var(--quiet);margin:2px 0 10px">${esc(c.cuenta ? c.cuenta.marca : '')}</div>
     ${wa}
-    ${c.whatsapp && ops.some(o => ['NUEVO LEAD', 'FORMULARIO ENVIADO'].includes(o.etapa))
+    ${c.whatsapp
       ? `<button class="primario" id="mandar-form" style="margin-left:6px">Mandar formulario por WhatsApp</button>` : ''}
     <section><h4>Datos</h4><dl class="datos">
       <dt>Email</dt><dd>${esc(c.email || '')}${c.email_alternativo ? `<br><span style="color:var(--quiet)">${esc(c.email_alternativo)}</span>` : ''}</dd>
@@ -544,7 +544,7 @@ function dibujarFicha(c, contratos) {
     try { await api(`oportunidades?id=eq.${f.dataset.op}`, { method: 'PATCH', body: JSON.stringify(cambio) }); aviso('Guardado'); refrescar(); }
     catch (err) { aviso(err.message, true); }
   });
-  if ($('#mandar-form')) $('#mandar-form').onclick = () => mandarFormulario(c, ops.find(o => ['NUEVO LEAD', 'FORMULARIO ENVIADO'].includes(o.etapa)));
+  if ($('#mandar-form')) $('#mandar-form').onclick = () => mandarFormulario(c, ops.find(o => ETAPAS_ABIERTAS.includes(o.etapa)));
   $('#form-nota').onsubmit = async e => {
     e.preventDefault();
     const texto = new FormData(e.target).get('nota').trim();
