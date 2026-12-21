@@ -487,14 +487,18 @@ async function abrirFicha(contactoId) {
 function dibujarFicha(c, contratos) {
   const ops = (c.oportunidades || []).sort((a, b) => b.fecha_apertura.localeCompare(a.fecha_apertura));
   const hist = (c.interacciones || []).sort((a, b) => b.ocurrido_en.localeCompare(a.ocurrido_en));
+  const opActual = ops.find(o => ETAPAS_ABIERTAS.includes(o.etapa)) || ops[0];
+  const respuesta = opActual ? RESPUESTAS_WA[opActual.etapa] : null;
   const wa = c.whatsapp ? `<a class="wa" href="https://wa.me/${c.whatsapp.replace('+', '')}" target="_blank">WhatsApp</a>` : '';
   $('#ficha').innerHTML = `
     <button class="cerrar" onclick="document.getElementById('ficha').classList.add('oculto')">Cerrar</button>
     <h2>${esc(nombreCompleto(c))}</h2>
     <div style="color:var(--quiet);margin:2px 0 10px">${esc(c.cuenta ? c.cuenta.marca : '')}</div>
     ${wa}
+    ${c.whatsapp && respuesta
+      ? `<button class="primario" id="responder-wa" style="margin-left:6px">${esc(respuesta.boton)}</button>` : ''}
     ${c.whatsapp
-      ? `<button class="primario" id="mandar-form" style="margin-left:6px">Mandar formulario por WhatsApp</button>` : ''}
+      ? `<button class="${respuesta ? '' : 'primario'}" id="mandar-form" style="margin-left:6px">Mandar formulario por WhatsApp</button>` : ''}
     <section><h4>Datos</h4><dl class="datos">
       <dt>Email</dt><dd>${esc(c.email || '')}${c.email_alternativo ? `<br><span style="color:var(--quiet)">${esc(c.email_alternativo)}</span>` : ''}</dd>
       <dt>WhatsApp</dt><dd>${esc(c.whatsapp || '')}</dd>
@@ -544,6 +548,7 @@ function dibujarFicha(c, contratos) {
     try { await api(`oportunidades?id=eq.${f.dataset.op}`, { method: 'PATCH', body: JSON.stringify(cambio) }); aviso('Guardado'); refrescar(); }
     catch (err) { aviso(err.message, true); }
   });
+  if ($('#responder-wa')) $('#responder-wa').onclick = () => responderWhatsApp(c, opActual, respuesta);
   if ($('#mandar-form')) $('#mandar-form').onclick = () => mandarFormulario(c, ops.find(o => ETAPAS_ABIERTAS.includes(o.etapa)));
   $('#form-nota').onsubmit = async e => {
     e.preventDefault();
@@ -700,7 +705,7 @@ async function mandarFormulario(c, op) {
   let texto = '';
   try {
     const [pl] = await api('plantillas?select=cuerpo&codigo=eq.REL-01');
-    if (pl) texto = pl.cuerpo.split('\n').map(l => l.includes('docs.google.com/forms') ? link : l).join('\n');
+    if (pl) texto = pl.cuerpo.replace(/\{\{link_formulario\}\}/g, link).split('\n').map(l => l.includes('docs.google.com/forms') ? link : l).join('\n');
   } catch (e) {}
   if (!texto) texto = 'Hola {{primer_nombre}}!\n\nGracias por escribirnos. El próximo paso es completar este formulario, con el que conocemos tu negocio, tu momento actual y tus objetivos:\n\n' + link + '\n\nCuando lo completes, lo revisamos y te contamos los próximos pasos.';
   if (!texto.includes(link)) texto += '\n\n' + link;
@@ -711,6 +716,33 @@ async function mandarFormulario(c, op) {
       entrante: false, plantilla: 'REL-01', contenido: 'Formulario de relevamiento enviado por WhatsApp', autor_id: YO ? YO.id : null }) });
     if (op && op.etapa === 'NUEVO LEAD') await api(`oportunidades?id=eq.${op.id}`, { method: 'PATCH', body: JSON.stringify({ etapa: 'FORMULARIO ENVIADO' }) });
     aviso('Listo: quedó registrado y pasó a FORMULARIO ENVIADO'); abrirFicha(c.id); refrescar();
+  } catch (e) { aviso(e.message, true); }
+}
+
+/* ----- Saludo / respuesta por WhatsApp según la etapa: abre el chat con la plantilla ya completa y lo deja registrado ----- */
+const RESPUESTAS_WA = {
+  'FORMULARIO RECIBIDO': { plantilla: 'SAL-01', boton: 'Saludar por WhatsApp' },
+  'CALIFICA': { plantilla: 'CAP-05', boton: 'Mandar reunión de diagnóstico' },
+  'CALIFICA ASESORÍA': { plantilla: 'CAP-06', boton: 'Mandar propuesta CLARIDAD' },
+  'NO CALIFICA': { plantilla: 'CAP-08', boton: 'Mandar respuesta (no califica)' }
+};
+async function responderWhatsApp(c, op, r) {
+  const ventana = window.open('', '_blank'); // se abre ya, para que el navegador no la bloquee
+  let texto = '';
+  try {
+    const [pl] = await api(`plantillas?select=cuerpo&codigo=eq.${encodeURIComponent(r.plantilla)}`);
+    const conf = await api('configuracion?select=clave,valor&clave=like.link_*');
+    texto = pl ? pl.cuerpo : '';
+    const vars = { primer_nombre: c.nombre || '', marca: c.cuenta ? c.cuenta.marca : '' };
+    conf.forEach(x => vars[x.clave] = x.valor);
+    texto = texto.replace(/\{\{(\w+)\}\}/g, (m, k) => vars[k] !== undefined ? vars[k] : m);
+  } catch (e) {}
+  if (!texto) { ventana.close(); return aviso('No encontré la plantilla ' + r.plantilla, true); }
+  ventana.location = `https://wa.me/${c.whatsapp.replace('+', '')}?text=${encodeURIComponent(texto)}`;
+  try {
+    await api('interacciones', { method: 'POST', body: JSON.stringify({ contacto_id: c.id, oportunidad_id: op ? op.id : null, canal: 'whatsapp',
+      entrante: false, plantilla: r.plantilla, contenido: texto, autor_id: YO ? YO.id : null }) });
+    aviso('Listo: quedó registrado en el historial'); abrirFicha(c.id);
   } catch (e) { aviso(e.message, true); }
 }
 
