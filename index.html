@@ -497,7 +497,7 @@ function dibujarFicha(c, contratos) {
     ${wa}
     ${c.whatsapp && respuesta
       ? `<button class="primario" id="responder-wa" style="margin-left:6px">${esc(respuesta.boton)}</button>` : ''}
-    ${c.whatsapp
+    ${c.whatsapp && (!opActual || ['NUEVO LEAD', 'FORMULARIO ENVIADO'].includes(opActual.etapa))
       ? `<button class="${respuesta ? '' : 'primario'}" id="mandar-form" style="margin-left:6px">Mandar formulario por WhatsApp</button>` : ''}
     <section><h4>Datos</h4><dl class="datos">
       <dt>Email</dt><dd>${esc(c.email || '')}${c.email_alternativo ? `<br><span style="color:var(--quiet)">${esc(c.email_alternativo)}</span>` : ''}</dd>
