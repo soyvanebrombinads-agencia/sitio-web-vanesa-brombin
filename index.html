@@ -334,7 +334,8 @@ function dibujarPipeline() {
   const visibles = OPORTUNIDADES.filter(o => !q ||
     nombreCompleto(o.contacto).toLowerCase().includes(q) || (o.cuenta && o.cuenta.marca.toLowerCase().includes(q)) ||
     (o.contacto.email || '').toLowerCase().includes(q));
-  const etapas = $('#ver-cerradas').checked ? ETAPAS_ABIERTAS.concat(ETAPAS_CERRADAS) : ETAPAS_ABIERTAS;
+  // las columnas de cierre (GANADA, PERDIDA, NO CALIFICA) siempre están, para poder arrastrar ahí; sus tarjetas se ven con "Ver cerradas"
+  const etapas = ETAPAS_ABIERTAS.concat(ETAPAS_CERRADAS);
   const abiertas = visibles.filter(o => ETAPAS_ABIERTAS.includes(o.etapa)).length;
   $('#resumen').textContent = `${abiertas} oportunidades abiertas`;
 
