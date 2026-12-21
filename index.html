@@ -493,6 +493,8 @@ function dibujarFicha(c, contratos) {
     <h2>${esc(nombreCompleto(c))}</h2>
     <div style="color:var(--quiet);margin:2px 0 10px">${esc(c.cuenta ? c.cuenta.marca : '')}</div>
     ${wa}
+    ${c.whatsapp && ops.some(o => ['NUEVO LEAD', 'FORMULARIO ENVIADO'].includes(o.etapa))
+      ? `<button class="primario" id="mandar-form" style="margin-left:6px">Mandar formulario por WhatsApp</button>` : ''}
     <section><h4>Datos</h4><dl class="datos">
       <dt>Email</dt><dd>${esc(c.email || '')}${c.email_alternativo ? `<br><span style="color:var(--quiet)">${esc(c.email_alternativo)}</span>` : ''}</dd>
       <dt>WhatsApp</dt><dd>${esc(c.whatsapp || '')}</dd>
@@ -542,6 +544,7 @@ function dibujarFicha(c, contratos) {
     try { await api(`oportunidades?id=eq.${f.dataset.op}`, { method: 'PATCH', body: JSON.stringify(cambio) }); aviso('Guardado'); refrescar(); }
     catch (err) { aviso(err.message, true); }
   });
+  if ($('#mandar-form')) $('#mandar-form').onclick = () => mandarFormulario(c, ops.find(o => ['NUEVO LEAD', 'FORMULARIO ENVIADO'].includes(o.etapa)));
   $('#form-nota').onsubmit = async e => {
     e.preventDefault();
     const texto = new FormData(e.target).get('nota').trim();
@@ -683,6 +686,32 @@ function dibujarHoy() {
       aviso('Tarea agregada'); refrescar();
     } catch (err) { aviso(err.message, true); }
   };
+}
+
+/* ----- Formulario de relevamiento por WhatsApp: abre el chat con el mensaje y el link (con sus datos precargados),
+   deja registrado el envío y pasa la oportunidad a FORMULARIO ENVIADO ----- */
+const LINK_FORMULARIO = 'https://soyvanebrombinads.com.ar/contacto.html';
+async function mandarFormulario(c, op) {
+  const ventana = window.open('', '_blank'); // se abre ya, para que el navegador no la bloquee
+  const params = new URLSearchParams({ nombre: nombreCompleto(c), whatsapp: c.whatsapp || '' });
+  if (c.email) params.set('email', c.email);
+  if (c.cuenta && c.cuenta.marca) params.set('marca', c.cuenta.marca);
+  const link = `${LINK_FORMULARIO}?${params}#form`;
+  let texto = '';
+  try {
+    const [pl] = await api('plantillas?select=cuerpo&codigo=eq.REL-01');
+    if (pl) texto = pl.cuerpo.split('\n').map(l => l.includes('docs.google.com/forms') ? link : l).join('\n');
+  } catch (e) {}
+  if (!texto) texto = 'Hola {{primer_nombre}}!\n\nGracias por escribirnos. El próximo paso es completar este formulario, con el que conocemos tu negocio, tu momento actual y tus objetivos:\n\n' + link + '\n\nCuando lo completes, lo revisamos y te contamos los próximos pasos.';
+  if (!texto.includes(link)) texto += '\n\n' + link;
+  texto = texto.replace(/\{\{primer_nombre\}\}/g, c.nombre || '');
+  ventana.location = `https://wa.me/${c.whatsapp.replace('+', '')}?text=${encodeURIComponent(texto)}`;
+  try {
+    await api('interacciones', { method: 'POST', body: JSON.stringify({ contacto_id: c.id, oportunidad_id: op ? op.id : null, canal: 'whatsapp',
+      entrante: false, plantilla: 'REL-01', contenido: 'Formulario de relevamiento enviado por WhatsApp', autor_id: YO ? YO.id : null }) });
+    if (op && op.etapa === 'NUEVO LEAD') await api(`oportunidades?id=eq.${op.id}`, { method: 'PATCH', body: JSON.stringify({ etapa: 'FORMULARIO ENVIADO' }) });
+    aviso('Listo: quedó registrado y pasó a FORMULARIO ENVIADO'); abrirFicha(c.id); refrescar();
+  } catch (e) { aviso(e.message, true); }
 }
 
 /* ----- "Ya cobré": registra el pago del mes (si la marca tiene 2 servicios, se reparte según el honorario) ----- */
