@@ -570,7 +570,7 @@ async function cargarHoy() {
     api(`oportunidades?select=id,etapa,fecha_apertura,proxima_accion,proxima_accion_fecha,reactivar_el,` +
         `contacto:contactos(id,nombre,apellido,whatsapp,interacciones(ocurrido_en,canal)),cuenta:cuentas(marca)&${abiertas}`),
     api('configuracion?select=clave,valor'),
-    api(`contratos?select=id,contacto_id,cuenta_id,servicio,dia_cobro,fecha_inicio,moneda_pago,cuenta:cuentas(marca),contacto:contactos(nombre,apellido),servicios(facturacion)&estado=eq.ACTIVO`),
+    api(`contratos?select=id,contacto_id,cuenta_id,servicio,dia_cobro,fecha_inicio,moneda_pago,honorario,honorario_actual,forma_pago,cuenta:cuentas(marca),contacto:contactos(nombre,apellido),servicios(facturacion)&estado=eq.ACTIVO`),
     api(`cobros?select=contrato_id,contacto_id,periodo,estado&periodo=gte.${desde}&estado=neq.ANULADO`)
   ]);
   HOY = { tareas, ops, contratos, cobros, cfg: Object.fromEntries(config.map(c => [c.clave, c.valor])) };
@@ -622,8 +622,8 @@ function cobrosPendientes() {
   const juntos = {};
   for (const x of lista) {
     const clave = (x.k.cuenta_id || x.k.contacto_id) + x.periodo;
-    if (juntos[clave]) { juntos[clave].k = { ...juntos[clave].k, servicio: juntos[clave].k.servicio + ' + ' + x.k.servicio }; }
-    else juntos[clave] = { ...x };
+    if (juntos[clave]) { juntos[clave].k = { ...juntos[clave].k, servicio: juntos[clave].k.servicio + ' + ' + x.k.servicio }; juntos[clave].ks.push(x.k); }
+    else juntos[clave] = { ...x, ks: [x.k] };
   }
   return Object.values(juntos).sort((a, b) => a.fechaCobro.localeCompare(b.fechaCobro));
 }
@@ -661,13 +661,15 @@ function dibujarHoy() {
     })).join('') || '<div class="vacio">Todas las oportunidades abiertas están al día.</div>'}
 
     ${HOY.contratos.length ? `<h2>Cobros <span>${cobros.length}</span></h2>
-    ${cobros.map(x => fila({
+    ${cobros.map((x, i) => fila({
       titulo: `<b>${esc(x.k.cuenta ? x.k.cuenta.marca : nombreCompleto(x.k.contacto))}</b> · ${esc(x.k.servicio)}`,
       sub: `${NOMBRE_MES(x.periodo)} · se cobra el ${fechaCorta(x.fechaCobro)} · en ${esc(x.k.moneda_pago || 'USD')}`,
-      contacto: x.k.contacto_id, cuando: x.vencido ? 'vencido' : 'por cobrar', clase: x.vencido ? 'dias-bad' : 'dias-warn'
+      contacto: x.k.contacto_id, cuando: `${x.vencido ? 'vencido' : 'por cobrar'} <button class="primario" data-cobrar="${i}" style="margin-left:8px">Ya cobré</button>`,
+      clase: x.vencido ? 'dias-bad' : 'dias-warn'
     })).join('') || '<div class="vacio">No hay cobros pendientes.</div>'}` : ''}`;
 
   $('#hoy').querySelectorAll('[data-contacto]').forEach(el => el.onclick = () => abrirFicha(el.dataset.contacto));
+  $('#hoy').querySelectorAll('[data-cobrar]').forEach(b => b.onclick = () => registrarCobro(cobros[Number(b.dataset.cobrar)]));
   $('#hoy').querySelectorAll('[data-tarea]').forEach(cb => cb.onchange = async () => {
     try { await api(`tareas?id=eq.${cb.dataset.tarea}`, { method: 'PATCH', body: JSON.stringify({ hecha: true }) }); aviso('Tarea hecha'); refrescar(); }
     catch (e) { aviso(e.message, true); cb.checked = false; }
@@ -680,6 +682,50 @@ function dibujarHoy() {
       aviso('Tarea agregada'); refrescar();
     } catch (err) { aviso(err.message, true); }
   };
+}
+
+/* ----- "Ya cobré": registra el pago del mes (si la marca tiene 2 servicios, se reparte según el honorario) ----- */
+const FORMAS_PAGO = ['Mercadopago', 'Dólar App', 'Prex', 'Paypal', 'Transferencia', 'Canje de servicios', 'Otro'];
+async function registrarCobro(x) {
+  const ks = x.ks, ids = ks.map(k => k.id).join(',');
+  const marca = x.k.cuenta ? x.k.cuenta.marca : nombreCompleto(x.k.contacto);
+  // propone el monto del último pago de la marca (lo podés cambiar)
+  let sugerido = '', monedaSug = x.k.moneda_pago || 'USD', pesosPrevios = null;
+  try {
+    const previos = await api(`cobros?select=contrato_id,periodo,monto,moneda&contrato_id=in.(${ids})&estado=eq.ACREDITADO&order=periodo.desc&limit=10`);
+    if (previos.length) {
+      const ult = previos.filter(c => c.periodo === previos[0].periodo);
+      sugerido = ult.reduce((t, c) => t + Number(c.monto), 0); monedaSug = ult[0].moneda;
+      // si el mes anterior se pagaron todos los servicios, se reparte igual que esa vez
+      const p = ks.map(k => ult.filter(c => c.contrato_id === k.id).reduce((t, c) => t + Number(c.monto), 0));
+      if (p.every(v => v > 0)) pesosPrevios = p;
+    }
+  } catch (e) {}
+  const r = await modal(`<form><h3>Registrar cobro</h3>
+    <p style="color:var(--quiet);margin:0">${esc(marca)} · ${esc(x.k.servicio)} · ${NOMBRE_MES(x.periodo)}</p>
+    <label>Monto total cobrado</label><input name="monto" type="number" step="0.01" min="0" required value="${sugerido}">
+    <label>Moneda</label><select name="moneda">${opciones(['ARS', 'USD', 'EUR'], monedaSug)}</select>
+    <label>Fecha de cobro</label><input name="fecha" type="date" required value="${hoy()}" max="${hoy()}">
+    <label>Forma de pago</label><select name="forma">${opciones(FORMAS_PAGO, x.k.forma_pago && FORMAS_PAGO.includes(x.k.forma_pago) ? x.k.forma_pago : (monedaSug === 'ARS' ? 'Mercadopago' : 'Dólar App'))}</select>
+    <label>Cuenta donde entró</label><select name="cuenta">${opciones(['VANESA', 'JULIAN'], monedaSug === 'ARS' ? 'JULIAN' : 'VANESA')}</select>
+    ${ks.length > 1 ? '<p style="color:var(--quiet);font-size:12px;margin:10px 0 0">Se reparte entre los servicios en la misma proporción que el último pago.</p>' : ''}
+    <div class="acciones"><button type="button" data-cancelar>Cancelar</button><button class="primario">Guardar cobro</button></div></form>`);
+  if (!r) return;
+  const total = Math.round(Number(r.monto) * 100) / 100;
+  const pesos = pesosPrevios || ks.map(k => Number(k.honorario_actual || k.honorario) || 1), suma = pesos.reduce((a, b) => a + b, 0);
+  let resto = total;
+  const filas = ks.map((k, i) => {
+    const monto = i === ks.length - 1 ? Math.round(resto * 100) / 100 : Math.round(total * pesos[i] / suma * 100) / 100;
+    resto -= monto;
+    const otros = ks.filter(o => o !== k).map(o => o.servicio).join(' + ');
+    return { contrato_id: k.id, contacto_id: k.contacto_id, periodo: x.periodo, fecha_cobro: r.fecha, monto, moneda: r.moneda,
+      forma_pago: r.forma, cuenta_cobro: r.cuenta, estado: 'ACREDITADO', tipo: 'RECURRENTE',
+      notas: ks.length > 1 ? `Pago conjunto con ${otros} (total ${r.moneda} ${total.toLocaleString('es-AR')})` : null };
+  });
+  try {
+    await api('cobros', { method: 'POST', body: JSON.stringify(filas) });
+    aviso(`Cobro de ${marca} registrado`); refrescar();
+  } catch (e) { aviso(e.message, true); }
 }
 
 /* =====================================================================
