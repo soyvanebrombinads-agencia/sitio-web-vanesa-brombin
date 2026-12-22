@@ -101,9 +101,40 @@
   #modal-fondo { position: fixed; inset: 0; background: rgba(20,16,30,.35); z-index: 20; display: flex; align-items: center; justify-content: center; }
   #modal { background: #fff; border-radius: 14px; padding: 22px; width: min(440px, 92%); }
   #modal h3 { margin: 0 0 4px; }
+  #modal form.ancho { width: auto; }
+  #modal:has(form.ancho) { width: min(580px, 94%); max-height: 92vh; overflow-y: auto; }
+  #modal .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #modal .dos label { margin-top: 10px; }
+  #modal label.check { display: flex; gap: 8px; align-items: center; color: var(--ink); font-size: 13px; margin: 6px 0; }
+  #modal label.check input { width: auto; }
+  #modal label.check span { color: var(--quiet); }
+  #modal .extras { max-height: 150px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; }
+  #modal p.ok { color: var(--ok); margin: 10px 0 0; } #modal p.alerta { color: var(--warn); margin: 10px 0 0; }
   #modal .acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
   #aviso { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; z-index: 30; max-width: 90%; }
   #aviso.error { background: var(--bad); }
+
+  /* propuesta pública (la ve la clienta) */
+  #publica { max-width: 760px; margin: 0 auto; padding: 0 16px 60px; font-size: 15px; }
+  .pp-cabeza { padding: 22px 0 6px; }
+  .pp-logo { font-weight: 800; font-size: 20px; color: var(--accent); } .pp-logo span { color: var(--ink); font-weight: 600; }
+  .pp-caja { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 22px; margin-top: 16px; }
+  .pp-caja h1 { margin: 0 0 6px; font-size: 24px; } .pp-caja h2 { margin: 0 0 8px; font-size: 20px; }
+  .pp-etapa { display: grid; grid-template-columns: 90px 1fr auto; gap: 14px; align-items: center; border-top: 1px solid var(--line); padding: 14px 0; }
+  .pp-etapa h3 { margin: 0; font-size: 16px; } .pp-etapa p { margin: 4px 0 0; color: var(--quiet); font-size: 14px; }
+  .pp-num { font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; }
+  .pp-monto { text-align: right; font-weight: 700; font-size: 17px; white-space: nowrap; } .pp-monto small { display: block; font-weight: 400; color: var(--quiet); font-size: 12px; }
+  .pp-total { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--accent-soft); border-radius: 10px; padding: 14px; margin: 8px 0 14px; }
+  .pp-total div { font-size: 13px; color: var(--quiet); } .pp-total b { display: block; color: var(--ink); font-size: 18px; }
+  .pp-boton { display: block; width: 100%; text-align: center; background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 14px; font-size: 16px; font-weight: 700; margin-top: 16px; text-decoration: none; cursor: pointer; }
+  .pp-boton:disabled { opacity: .6; }
+  .pp-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pp-acuerdo { max-height: 340px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 4px 16px; font-size: 13px; background: #fcfbfd; }
+  .pp-acuerdo h4 { margin: 14px 0 4px; font-size: 13px; }
+  .pp-check { display: flex; gap: 8px; align-items: flex-start; color: var(--ink); font-size: 13px; margin-top: 12px; } .pp-check input { width: auto; margin-top: 3px; }
+  .pp-pago { background: #f6f5f8; border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+  .pp-ok h2 { color: var(--ok); } .pp-chico { color: var(--quiet); font-size: 13px; } .pp-error { color: var(--bad); }
+  @media (max-width: 600px) { .pp-etapa { grid-template-columns: 1fr auto; } .pp-num { grid-column: 1 / -1; } .pp-dos, .pp-total { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -154,6 +185,7 @@
   </main>
 </div>
 
+<div id="publica" class="oculto"></div>
 <aside id="ficha" class="oculto"></aside>
 <div id="modal-fondo" class="oculto"><div id="modal"></div></div>
 <div id="aviso" class="oculto"></div>
@@ -294,6 +326,7 @@ function modal(html) {
   return new Promise(resolver => {
     $('#modal').onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); cerrarModal(); resolver(Object.fromEntries(f)); };
     $('#modal').querySelectorAll('[data-cancelar]').forEach(b => b.onclick = () => { cerrarModal(); resolver(null); });
+    $('#modal').querySelectorAll('[data-elegir]').forEach(b => b.onclick = () => { cerrarModal(); resolver(b.dataset.elegir); });
   });
 }
 function cerrarModal() { $('#modal-fondo').classList.add('oculto'); }
@@ -305,7 +338,7 @@ let SERVICIOS = [];
 let OPORTUNIDADES = [];
 
 async function cargarServicios() {
-  SERVICIOS = await api('servicios?select=codigo,nombre,camino&activo=eq.true&order=codigo');
+  SERVICIOS = await api('servicios?select=codigo,nombre,camino,tipo,facturacion,precios(precio_usd,precio_ars,vigente_hasta)&activo=eq.true&order=codigo');
 }
 
 async function cargarOportunidades() {
@@ -373,9 +406,304 @@ function tarjeta(o) {
   </div>`;
 }
 
+/* =====================================================================
+   Camino del lead a clienta: reunión → propuesta → avanzamos → ganada
+   ===================================================================== */
+let CFG = {};
+const OP_SELECT = 'id,etapa,fecha_apertura,servicio_interes,proxima_accion,reunion_en,propuesta,propuesta_clave,acuerdo,acuerdo_firmado_en,onboarding_en,relevamiento,' +
+  'contacto:contactos(id,nombre,apellido,email,whatsapp,pais,cuenta:cuentas(id,marca,pais,tipo_negocio,razon_social,id_fiscal,drive_folder_id,asana_project_id)),' +
+  'cuenta:cuentas(id,marca,pais,tipo_negocio,razon_social,id_fiscal,drive_folder_id,asana_project_id)';
+async function traerOportunidad(id) { const [o] = await api(`oportunidades?id=eq.${id}&select=${OP_SELECT}`); return o; }
+async function cargarConfig() { const c = await api('configuracion?select=clave,valor'); CFG = Object.fromEntries(c.map(x => [x.clave, x.valor])); }
+
+const precioDe = (cod, mon) => {
+  const s = SERVICIOS.find(x => x.codigo === cod), p = s && (s.precios || []).find(x => !x.vigente_hasta);
+  return p ? Number(mon === 'ARS' ? p.precio_ars : p.precio_usd) || 0 : 0;
+};
+const servicioDe = cod => SERVICIOS.find(x => x.codigo === cod);
+const fmt = n => Math.round(Number(n) || 0).toLocaleString('es-AR');
+const lindo = s => s && s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s;
+const familia = nombre => { const n = String(nombre || '').toUpperCase();
+  return ['ESCALA', 'FUERZA', 'SISTEMA', 'LANZAMIENTO DIGITAL'].find(f => n.startsWith(f.split(' ')[0])) || nombre; };
+const slug = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const marcaDe = (c, op) => (op && op.cuenta && op.cuenta.marca) || (c.cuenta && c.cuenta.marca) || '';
+const cuentaDe = (c, op) => (op && op.cuenta) || c.cuenta || null;
+function monedaDe(c, op) {
+  const cu = cuentaDe(c, op), pais = String(c.pais || (cu && cu.pais) || (op && op.acuerdo && op.acuerdo.pais) || '').toLowerCase();
+  if (pais) return pais.startsWith('argentin') ? 'ARS' : 'USD';
+  return String(c.whatsapp || '').startsWith('+54') ? 'ARS' : 'USD';
+}
+function caminoDe(c, op) {
+  const cu = cuentaDe(c, op), s = servicioDe(op && op.servicio_interes);
+  if (cu && cu.tipo_negocio) return cu.tipo_negocio === 'E-COMMERCE' ? 'Ecommerce' : 'Profesionales';
+  if (s && s.camino !== 'Transversal') return s.camino === 'Ecommerce' ? 'Ecommerce' : 'Profesionales';
+  return 'Ecommerce';
+}
+const fechaReunion = f => new Date(f).toLocaleDateString('es-AR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' });
+const horaReunion = f => new Date(f).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires' });
+
+/* ----- Las variables de las plantillas ({{primer_nombre}}, {{servicio}}, {{datos_pago}}…) ----- */
+function variables(c, op, contrato) {
+  const p = (op && op.propuesta) || {}, mon = p.moneda || monedaDe(c, op), marca = marcaDe(c, op), cu = cuentaDe(c, op);
+  const v = { ...CFG, primer_nombre: String(c.nombre || '').split(' ')[0], nombre: nombreCompleto(c), marca, email: c.email || '', moneda: mon };
+  if (p.mensual) {
+    v.servicio = p.mensual.nombre; v.monto_mensual = fmt(p.mensual.monto);
+    v.servicio_setup = p.setup ? p.setup.nombre : ''; v.monto_setup = p.setup ? fmt(p.setup.monto) : '';
+    const ad = p.adicionales || [];
+    if (ad.length) {
+      let unico = p.setup ? Number(p.setup.monto) : 0, mensual = Number(p.mensual.monto);
+      const lineas = ad.map(a => {
+        if (/mensual/i.test(a.facturacion)) { mensual += Number(a.monto); return `- ${lindo(a.nombre)}: **${mon} ${fmt(a.monto)} por mes**`; }
+        unico += Number(a.monto); return `- ${lindo(a.nombre)}: **${mon} ${fmt(a.monto)}** (${/sesi/i.test(a.facturacion) ? 'por sesión' : 'pago único'})`;
+      });
+      v.bloque_adicionales = '**Adicionales**\n' + lineas.join('\n');
+      v.bloque_total = `**Total**\nPara arrancar: **${mon} ${fmt(unico)}** (pago único)\nDesde la activación: **${mon} ${fmt(mensual)} por mes**`;
+    }
+  }
+  if (p.tipo === 'CLARIDAD' && p.setup) { v.servicio = p.setup.nombre; v.monto_setup = fmt(p.setup.monto); }
+  v.bloque_adicionales = v.bloque_adicionales || ''; v.bloque_total = v.bloque_total || '';
+  if (op && op.propuesta_clave) v.link_propuesta = (CFG.link_crm || 'https://soyvanebrombinads.com.ar/crm/') + '?propuesta=' + op.propuesta_clave;
+  v.link_presupuesto = CFG[`link_presupuesto_${(p.camino || caminoDe(c, op)).toLowerCase()}_${mon.toLowerCase()}`] || '';
+  v.datos_pago = CFG[mon === 'ARS' ? 'pago_ars' : 'pago_usd'] || '';
+  if (op && op.reunion_en) { v.fecha_reunion = fechaReunion(op.reunion_en); v.hora_reunion = horaReunion(op.reunion_en); }
+  // onboarding: servicio de la clienta, guía de accesos de su servicio, su carpeta y su proyecto
+  const servK = contrato ? contrato.servicio : (op && op.servicio_interes);
+  if (op && op.etapa === 'GANADA' && servK) {
+    const fam = familia((servicioDe(servK) || {}).nombre || servK);
+    v.servicio = fam;
+    const svc = { ESCALA: 'escala', FUERZA: 'fuerza', SISTEMA: 'sistema', 'LANZAMIENTO DIGITAL': 'lanzamiento' }[fam] || '';
+    if (CFG.link_guia_accesos) v.link_guia_accesos = CFG.link_guia_accesos.replace(/#.*$/, '') + (slug(marca) ? '#' + slug(marca) + (svc ? '.' + svc : '') : '');
+    if (cu && cu.drive_folder_id) v.link_carpeta_drive = 'https://drive.google.com/drive/folders/' + cu.drive_folder_id;
+    if (cu && cu.asana_project_id) v.link_asana = 'https://app.asana.com/0/' + cu.asana_project_id;
+  }
+  return v;
+}
+function rellenar(texto, v) {
+  return String(texto || '').replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => v[k] !== undefined && v[k] !== null && (v[k] !== '' || /^bloque_/.test(k)) ? v[k] : `[COMPLETAR: ${k}]`)
+    .replace(/\n{3,}/g, '\n\n');
+}
+
+/* ----- Mails: abre Gmail con el mail ya escrito (lo revisás y tocás Enviar) y queda en el historial ----- */
+const MAILS = {
+  'PROPUESTA ENVIADA': { plantilla: 'CAP-10', boton: 'Mandar propuesta por mail' }
+};
+async function abrirMail(c, op, codigo, extra = {}) {
+  if (!c.email) return aviso('Esta persona no tiene email cargado.', true);
+  const ventana = window.open('', '_blank'); // se abre ya, para que el navegador no la bloquee
+  try {
+    const [pl] = await api(`plantillas?select=asunto,cuerpo&codigo=eq.${encodeURIComponent(codigo)}`);
+    if (!pl) throw new Error('No encontré la plantilla ' + codigo);
+    let contrato = null;
+    if (codigo === 'ONB-01' && op) [contrato] = await api(`contratos?select=servicio&oportunidad_id=eq.${op.id}`).catch(() => []);
+    const v = { ...variables(c, op, contrato), ...extra };
+    const asunto = rellenar(pl.asunto, v).replace(/\*\*/g, ''), cuerpo = rellenar(pl.cuerpo, v).replace(/\*\*/g, '');
+    ventana.location = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(c.email) +
+      '&su=' + encodeURIComponent(asunto) + '&body=' + encodeURIComponent(cuerpo);
+    await api('interacciones', { method: 'POST', body: JSON.stringify({ contacto_id: c.id, oportunidad_id: op ? op.id : null, canal: 'email',
+      entrante: false, plantilla: codigo, contenido: asunto + '\n\n' + cuerpo, autor_id: YO ? YO.id : null }) });
+    aviso(cuerpo.includes('[COMPLETAR') ? 'Mail abierto: completá lo que dice [COMPLETAR] antes de enviar' : 'Mail abierto en Gmail: revisalo y tocá Enviar');
+  } catch (e) { ventana.close(); aviso(e.message, true); }
+}
+async function ofrecerMail(c, op, codigo, titulo, texto) {
+  const r = await modal(`<form><h3>${esc(titulo)}</h3><p style="color:var(--quiet);margin:6px 0 0">${texto}</p>
+    <div class="acciones"><button type="button" data-cancelar>Ahora no</button><button class="primario">Abrir el mail</button></div></form>`);
+  if (r) await abrirMail(c, op, codigo);
+}
+
+/* ----- REUNIÓN AGENDADA: día y hora ----- */
+async function pedirReunion(o) {
+  const prev = o.reunion_en ? new Date(o.reunion_en) : null;
+  const r = await modal(`<form><h3>Reunión de diagnóstico</h3><p style="color:var(--quiet);margin:0">${esc(nombreCompleto(o.contacto))}</p>
+    <div class="dos"><div><label>Día</label><input type="date" name="dia" required value="${prev ? o.reunion_en.slice(0, 10) : ''}"></div>
+    <div><label>Hora (Argentina)</label><input type="time" name="hora" required value="${prev ? horaReunion(o.reunion_en) : ''}"></div></div>
+    <div class="acciones"><button type="button" data-cancelar>Cancelar</button><button class="primario">Guardar</button></div></form>`);
+  if (!r) return null;
+  return { reunion_en: new Date(`${r.dia}T${r.hora}:00-03:00`).toISOString(), proxima_accion: 'Reunión de diagnóstico ' + r.hora, proxima_accion_fecha: r.dia };
+}
+
+/* ----- PROPUESTA: qué le proponés (gestión o CLARIDAD), montos y moneda ----- */
+const ETIQ_RELEV = { como_llego: 'Cómo llegó', que_ofrece: 'Qué ofrece', momento: 'Momento del negocio', frase: 'En una frase',
+  facturacion: 'Facturación mensual', presupuesto: 'Presupuesto para pauta', sostiene_3_meses: 'Sostiene 3 meses',
+  expectativa: 'Qué espera', necesita: 'Qué necesita', mensaje: 'Mensaje' };
+// Arma el pedido para Claude con todo lo que sabemos de la persona: formulario, resumen de la reunión y precios
+async function pedidoParaClaude(o, moneda, camino) {
+  const c = o.contacto, rel = o.relevamiento || {};
+  let reunion = '';
+  try {
+    const [r] = await api(`interacciones?select=contenido&contacto_id=eq.${c.id}&canal=eq.reunion&order=ocurrido_en.desc&limit=1`);
+    reunion = r ? r.contenido : '';
+  } catch (e) {}
+  const cam = camino === 'Ecommerce' ? 'Ecommerce' : 'Infoprod/Servicios';
+  const lista = SERVICIOS.filter(s => (['BASE', 'SETUP'].includes(s.tipo) && (s.camino === cam || s.camino === 'Transversal')) || ['ASESORÍA', 'EXTRA'].includes(s.tipo))
+    .filter(s => precioDe(s.codigo, moneda) > 0).map(s => `- ${s.nombre} (${s.facturacion}): ${moneda} ${fmt(precioDe(s.codigo, moneda))}`).join('\n');
+  const formulario = Object.keys(ETIQ_RELEV).filter(k => rel[k] && String(rel[k]).length).map(k => `- ${ETIQ_RELEV[k]}: ${Array.isArray(rel[k]) ? rel[k].join(', ') : rel[k]}`).join('\n');
+  return `Sos colaborador senior de VB Publicidad Digital (agencia de Meta Ads y Google Ads). Armá la propuesta para este lead después de la reunión de diagnóstico.
+
+Lead: ${nombreCompleto(c)}${marcaDe(c, o) ? ' · ' + marcaDe(c, o) : ''} · tipo de negocio: ${camino === 'Ecommerce' ? 'e-commerce' : 'infoproductos / servicios'} · moneda: ${moneda}
+
+Lo que contestó en el formulario:
+${formulario || '(no completó el formulario)'}
+
+Resumen de la reunión (Fathom):
+${reunion || '(no hay resumen de la reunión cargado)'}
+
+Servicios y precios de lista:
+${lista}
+
+Decime en pocas líneas:
+1. Qué servicio le propongo (gestión mensual + configuración, o CLARIDAD si conviene una asesoría) y por qué.
+2. Si suma algún adicional, cuál y por qué.
+3. Si recomendás ajustar algún precio, cuánto y por qué.
+No inventes datos que no estén acá.`;
+}
+
+async function armarPropuesta(o) {
+  const c = o.contacto, p = o.propuesta || {};
+  const mon0 = p.moneda || monedaDe(c, o), cam0 = p.camino || caminoDe(c, o);
+  const base = SERVICIOS.filter(s => s.tipo === 'BASE'), setups = SERVICIOS.filter(s => s.tipo === 'SETUP'), extras = SERVICIOS.filter(s => s.tipo === 'EXTRA');
+  const claridades = SERVICIOS.filter(s => s.tipo === 'ASESORÍA' && /^CLA/.test(s.codigo));
+  const tipo0 = p.tipo || (o.etapa === 'CALIFICA ASESORÍA' || /^CLA/.test(o.servicio_interes || '') ? 'CLARIDAD' : 'GESTION');
+  const elegidos = new Set((p.adicionales || []).map(a => a.codigo));
+  const prom = modal(`<form class="ancho"><h3>Propuesta</h3><p style="color:var(--quiet);margin:0">${esc(nombreCompleto(c))}${marcaDe(c, o) ? ' · ' + esc(marcaDe(c, o)) : ''}</p>
+    <button type="button" id="con-claude" style="margin-top:10px">Armar con Claude</button>
+    <p id="con-claude-ok" class="oculto" style="color:var(--quiet);font-size:13px;margin:6px 0 0">Copié el pedido con el formulario, el resumen de la reunión y los precios. Pegalo en Claude (se abrió en otra pestaña) y cargá acá lo que te sugiera.</p>
+    <div class="dos"><div><label>Qué le proponés</label><select name="tipo">${opciones([{ v: 'GESTION', t: 'Gestión (ESCALA, FUERZA, SISTEMA)' }, { v: 'CLARIDAD', t: 'CLARIDAD (asesoría)' }], tipo0)}</select></div>
+      <div><label>Moneda</label><select name="moneda">${opciones(['ARS', 'USD'], mon0)}</select></div></div>
+    <label>Tipo de negocio</label><select name="camino">${opciones([{ v: 'Ecommerce', t: 'E-commerce' }, { v: 'Profesionales', t: 'Infoproductos / servicios' }], cam0)}</select>
+    <div data-tipo="CLARIDAD"><label>Sesiones</label><div class="dos"><select name="claridad">${opciones(claridades.map(s => ({ v: s.codigo, t: s.nombre })), p.tipo === 'CLARIDAD' && p.setup ? p.setup.codigo : (claridades[0] || {}).codigo)}</select><input name="monto_claridad" type="number" min="0" step="1"></div></div>
+    <div data-tipo="GESTION">
+    <label>Gestión mensual</label><div class="dos"><select name="mensual"></select><input name="monto_mensual" type="number" min="0" step="1"></div>
+    <label>Configuración (pago único)</label><div class="dos"><select name="setup">${opciones(setups.map(s => ({ v: s.codigo, t: s.nombre })), '', 'Sin configuración')}</select><input name="monto_setup" type="number" min="0" step="1"></div>
+    <label>Adicionales (opcional)</label><div class="extras">${extras.map(s => `<label class="check"><input type="checkbox" name="x_${esc(s.codigo)}" ${elegidos.has(s.codigo) ? 'checked' : ''}> ${esc(s.nombre)} <span data-precio="${esc(s.codigo)}"></span></label>`).join('')}</div>
+    </div>
+    <div class="acciones"><button type="button" data-cancelar>Cancelar</button><button class="primario">Guardar propuesta</button></div></form>`);
+  const f = $('#modal form'), sel = n => f.elements[n];
+  const llenarMensual = elegido => {
+    const cam = sel('camino').value === 'Ecommerce' ? 'Ecommerce' : 'Infoprod/Servicios';
+    sel('mensual').innerHTML = opciones(base.filter(s => s.camino === cam).map(s => ({ v: s.codigo, t: s.nombre })), elegido, 'Elegí el servicio');
+  };
+  const setupPara = cod => cod.startsWith('ESC') ? 'ESC-CONF' : cod.startsWith('FUE') ? 'FUE-CONF' : cod.startsWith('SIS') ? 'SIST-CONF' : '';
+  const precios = () => {
+    const m = sel('moneda').value;
+    f.querySelectorAll('[data-precio]').forEach(s => s.textContent = `· ${m} ${fmt(precioDe(s.dataset.precio, m))}`);
+  };
+  const verTipo = () => {
+    const t = sel('tipo').value;
+    f.querySelectorAll('[data-tipo]').forEach(d => d.classList.toggle('oculto', d.dataset.tipo !== t));
+    sel('mensual').required = t === 'GESTION'; sel('monto_mensual').required = t === 'GESTION'; sel('monto_claridad').required = t === 'CLARIDAD';
+  };
+  llenarMensual((p.mensual && p.mensual.codigo) || (servicioDe(o.servicio_interes) && servicioDe(o.servicio_interes).tipo === 'BASE' ? o.servicio_interes : ''));
+  sel('monto_mensual').value = p.mensual ? p.mensual.monto : (sel('mensual').value ? precioDe(sel('mensual').value, mon0) : '');
+  sel('setup').value = p.mensual ? (p.setup ? p.setup.codigo : '') : setupPara(sel('mensual').value);
+  sel('monto_setup').value = p.mensual && p.setup ? p.setup.monto : (sel('setup').value ? precioDe(sel('setup').value, mon0) : '');
+  sel('monto_claridad').value = p.tipo === 'CLARIDAD' && p.setup ? p.setup.monto : precioDe(sel('claridad').value, mon0) || '';
+  precios(); verTipo();
+  sel('tipo').onchange = verTipo;
+  sel('camino').onchange = () => { llenarMensual(''); sel('monto_mensual').value = ''; };
+  sel('mensual').onchange = () => {
+    const m = sel('moneda').value; sel('monto_mensual').value = sel('mensual').value ? precioDe(sel('mensual').value, m) : '';
+    sel('setup').value = setupPara(sel('mensual').value); sel('monto_setup').value = sel('setup').value ? precioDe(sel('setup').value, m) : '';
+  };
+  sel('setup').onchange = () => { sel('monto_setup').value = sel('setup').value ? precioDe(sel('setup').value, sel('moneda').value) : ''; };
+  sel('claridad').onchange = () => { sel('monto_claridad').value = precioDe(sel('claridad').value, sel('moneda').value) || ''; };
+  sel('moneda').onchange = () => {
+    const m = sel('moneda').value; precios();
+    if (sel('mensual').value) sel('monto_mensual').value = precioDe(sel('mensual').value, m);
+    if (sel('setup').value) sel('monto_setup').value = precioDe(sel('setup').value, m);
+    sel('monto_claridad').value = precioDe(sel('claridad').value, m) || '';
+  };
+  $('#con-claude').onclick = async () => {
+    const ventana = window.open('https://claude.ai/new', '_blank');
+    const texto = await pedidoParaClaude(o, sel('moneda').value, sel('camino').value);
+    try { await navigator.clipboard.writeText(texto); } catch (e) {
+      if (ventana) ventana.close();
+      await modal(`<form class="ancho"><h3>Copiá este pedido y pegalo en Claude</h3><textarea rows="14" readonly>${esc(texto)}</textarea><div class="acciones"><button class="primario">Listo</button></div></form>`);
+      return armarPropuesta(o);
+    }
+    $('#con-claude-ok').classList.remove('oculto');
+  };
+  const r = await prom;
+  if (!r) return null;
+  if (r.tipo === 'CLARIDAD') {
+    const sc = servicioDe(r.claridad);
+    return { tipo: 'CLARIDAD', moneda: r.moneda, camino: r.camino, mensual: null,
+      setup: { codigo: sc.codigo, nombre: sc.nombre, monto: Number(r.monto_claridad) || 0 }, adicionales: [] };
+  }
+  const sm = servicioDe(r.mensual), ss = servicioDe(r.setup);
+  return {
+    tipo: 'GESTION', moneda: r.moneda, camino: r.camino,
+    mensual: { codigo: sm.codigo, nombre: sm.nombre, monto: Number(r.monto_mensual) },
+    setup: ss ? { codigo: ss.codigo, nombre: ss.nombre, monto: Number(r.monto_setup) || 0 } : null,
+    adicionales: extras.filter(s => r['x_' + s.codigo]).map(s => ({ codigo: s.codigo, nombre: s.nombre, facturacion: s.facturacion, monto: precioDe(s.codigo, r.moneda) }))
+  };
+}
+const hayPropuesta = p => !!(p && (p.mensual || p.setup));
+const servicioPrincipal = p => p ? (p.mensual ? p.mensual.codigo : p.setup ? p.setup.codigo : null) : null;
+const resumenPropuesta = p => !hayPropuesta(p) ? '' : !p.mensual ? `${lindo(p.setup.nombre)} ${p.moneda} ${fmt(p.setup.monto)}` :
+  `${p.setup ? `${lindo(p.setup.nombre)} ${p.moneda} ${fmt(p.setup.monto)} + ` : ''}${lindo(p.mensual.nombre)} ${p.moneda} ${fmt(p.mensual.monto)}/mes` +
+  ((p.adicionales || []).length ? ` + ${p.adicionales.length} adicional${p.adicionales.length > 1 ? 'es' : ''}` : '');
+const totalInicial = p => !hayPropuesta(p) ? 0 : (p.setup ? Number(p.setup.monto) : 0) +
+  (p.adicionales || []).filter(x => !/mensual/i.test(x.facturacion)).reduce((t, x) => t + Number(x.monto), 0) || (p.mensual ? Number(p.mensual.monto) : 0);
+
+/* ----- GANADA = firmó el acuerdo + pagó. "Ya pagó": registra el pago y la da de alta (contrato).
+   Después, solo: carpeta de Drive, proyecto de Asana y mail de bienvenida en Borradores de Gmail. ----- */
+async function darDeAlta(o) {
+  const c = o.contacto, p = o.propuesta || {}, a = o.acuerdo || null;
+  const mon = p.moneda || monedaDe(c, o), claridad = p.tipo === 'CLARIDAD';
+  const serv0 = servicioPrincipal(p) || (a && a.servicio_codigo) || o.servicio_interes || '';
+  const monto0 = p.mensual ? p.mensual.monto : claridad && p.setup ? p.setup.monto : (serv0 ? precioDe(serv0, mon) : '');
+  const inicial = totalInicial(p);
+  const sinMarca = !marcaDe(c, o);
+  const firmo = !!o.acuerdo_firmado_en;
+  const prom = modal(`<form class="ancho"><h3>Ya pagó · ${esc(nombreCompleto(c))}</h3><p style="color:var(--quiet);margin:0">${marcaDe(c, o) ? esc(marcaDe(c, o)) + ' · ' : ''}${esc(resumenPropuesta(p))}</p>
+    <p class="${firmo ? 'ok' : 'alerta'}">${firmo
+      ? `✓ Firmó el acuerdo el ${fechaCorta(o.acuerdo_firmado_en)}${a && a.nombre ? ` · factura a ${esc(a.nombre)}${a.id_fiscal ? ' (' + esc(a.id_fiscal) + ')' : ''}` : ''}`
+      : 'Todavía no firmó el acuerdo. Para pasar a GANADA tiene que firmar y pagar: mandale el link de la propuesta.'}</p>
+    ${firmo ? '' : '<label class="check"><input type="checkbox" name="por_fuera" required> Ya lo firmó por otro medio</label>'}
+    ${sinMarca ? `<label>Marca</label><input name="marca" required value="${esc((a && a.empresa) || '')}">` : ''}
+    <label>Lo que pagó</label><div class="dos"><input name="monto_setup" type="number" min="1" step="1" required value="${inicial || ''}" placeholder="Monto">
+      <input name="fecha_setup" type="date" value="${hoy()}" max="${hoy()}" required></div>
+    <div class="dos"><div><label>Moneda</label><select name="moneda">${opciones(['ARS', 'USD'], mon)}</select></div>
+      <div><label>Forma de pago</label><select name="forma">${opciones(FORMAS_PAGO, mon === 'ARS' ? 'Mercadopago' : 'Dólar App')}</select></div></div>
+    <label>Servicio contratado</label><select name="servicio" required>${opciones(SERVICIOS.filter(s => s.tipo === 'BASE' || s.tipo === 'ASESORÍA').map(s => ({ v: s.codigo, t: `${s.nombre}${s.camino !== 'Transversal' ? ' · ' + s.camino : ''}` })), serv0, 'Elegí el servicio')}</select>
+    <div data-mensual><label>Honorario mensual acordado (se cobra desde que se activa la gestión)</label><input name="monto" type="number" min="0" step="1" value="${esc(monto0)}"></div>
+    <p style="color:var(--quiet);font-size:13px">Al guardar pasa a GANADA. En unos minutos se crean su carpeta de Drive y su proyecto de Asana, y te queda el mail de bienvenida en Borradores de Gmail para revisar.</p>
+    <div class="acciones"><button type="button" data-cancelar>Cancelar</button><button class="primario">Guardar: ya es clienta</button></div></form>`);
+  const f = $('#modal form');
+  const esMensual = () => /mensual/i.test((servicioDe(f.elements.servicio.value) || {}).facturacion || '');
+  const verMensual = () => { f.querySelector('[data-mensual]').classList.toggle('oculto', !esMensual()); f.elements.monto.required = esMensual(); };
+  verMensual();
+  f.elements.servicio.onchange = () => { f.elements.monto.value = precioDe(f.elements.servicio.value, f.elements.moneda.value) || ''; verMensual(); };
+  f.elements.moneda.onchange = () => {
+    const m = f.elements.moneda.value;
+    f.elements.monto.value = precioDe(f.elements.servicio.value, m) || '';
+    f.elements.forma.value = m === 'ARS' ? 'Mercadopago' : 'Dólar App';
+  };
+  const r = await prom;
+  if (!r) return false;
+  // el honorario se guarda en dólares: si paga en pesos, se lleva al precio en dólares con el mismo descuento
+  const mensual = esMensualCod(r.servicio);
+  const monto = mensual ? Number(r.monto) : Number(r.monto_setup), lUsd = precioDe(r.servicio, 'USD'), lArs = precioDe(r.servicio, 'ARS');
+  const honorarioUsd = r.moneda === 'USD' ? monto : (lArs ? Math.round(lUsd * monto / lArs * 100) / 100 : lUsd);
+  const datos = { servicio: r.servicio, honorario_actual: honorarioUsd, moneda_pago: r.moneda, forma_pago: r.forma, fecha_inicio: hoy(),
+    dia_cobro: null, marca: r.marca || null, firmo_por_fuera: r.por_fuera ? 'si' : null,
+    notas: r.moneda === 'ARS' && mensual ? `Acordado ARS ${fmt(monto)} por mes` : null,
+    setup: { monto: Number(r.monto_setup), moneda: r.moneda, fecha: r.fecha_setup || hoy(), forma: r.forma,
+      cuenta: r.moneda === 'ARS' ? 'JULIAN' : 'VANESA',
+      detalle: claridad || !mensual ? `${lindo((servicioDe(r.servicio) || {}).nombre || 'Servicio')} (pago único)` : p.setup ? `${lindo(p.setup.nombre)} (pago único)` : 'Primer pago' } };
+  try {
+    await api('rpc/ganar_oportunidad', { method: 'POST', body: JSON.stringify({ op: o.id, datos }) });
+  } catch (e) { aviso(e.message, true); return false; }
+  aviso(`¡${String(c.nombre || '').split(' ')[0]} ya es clienta! En unos minutos te llega el aviso con su carpeta y su proyecto.`);
+  return true;
+}
+const esMensualCod = cod => /mensual/i.test((servicioDe(cod) || {}).facturacion || '');
+
 async function cambiarEtapa(id, etapa) {
-  const o = OPORTUNIDADES.find(x => x.id === id);
+  let o;
+  try { o = await traerOportunidad(id); } catch (e) { return aviso(e.message, true); }
   if (!o || o.etapa === etapa) return;
+  if (etapa === 'GANADA') { if (await darDeAlta(o)) refrescar(); return; }
   const cambio = { etapa };
   if (etapa === 'PERDIDA' || etapa === 'NO CALIFICA') {
     const r = await modal(`<form><h3>${esc(etapa)}</h3><p style="color:var(--quiet);margin:0">${esc(nombreCompleto(o.contacto))}</p>
@@ -384,13 +712,6 @@ async function cambiarEtapa(id, etapa) {
     if (!r) return;
     cambio.motivo_cierre = r.motivo;
   }
-  if (etapa === 'GANADA') {
-    const r = await modal(`<form><h3>GANADA</h3><p style="color:var(--quiet);margin:0">${esc(nombreCompleto(o.contacto))}</p>
-      <label>Servicio contratado</label><select name="servicio" required>${opciones(SERVICIOS.map(s => ({ v: s.codigo, t: `${s.nombre} · ${s.camino}` })), o.servicio_interes || '', 'Elegí el servicio')}</select>
-      <div class="acciones"><button type="button" data-cancelar>Cancelar</button><button class="primario">Guardar</button></div></form>`);
-    if (!r) return;
-    cambio.servicio_interes = r.servicio;
-  }
   if (etapa === 'STAND BY') {
     const r = await modal(`<form><h3>STAND BY</h3><p style="color:var(--quiet);margin:0">¿Cuándo la retomamos?</p>
       <label>Fecha para reactivar</label><input type="date" name="reactivar" required min="${hoy()}">
@@ -398,11 +719,79 @@ async function cambiarEtapa(id, etapa) {
     if (!r) return;
     cambio.reactivar_el = r.reactivar;
   }
+  if (etapa === 'REUNIÓN AGENDADA') {
+    const r = await pedirReunion(o);
+    if (!r) return;
+    Object.assign(cambio, r);
+  }
+  if (etapa === 'PROPUESTA ENVIADA' || (etapa === 'AVANZAMOS' && !hayPropuesta(o.propuesta))) {
+    const p = await armarPropuesta(o);
+    if (!p) return;
+    cambio.propuesta = p; cambio.servicio_interes = servicioPrincipal(p);
+  }
+  if (etapa === 'PROPUESTA ENVIADA') { cambio.proxima_accion = 'Esperar que acepte y firme la propuesta'; cambio.proxima_accion_fecha = null; }
+  if (etapa === 'AVANZAMOS') { cambio.proxima_accion = o.acuerdo_firmado_en ? 'Esperar el pago' : 'Esperar que firme el acuerdo y pague'; cambio.proxima_accion_fecha = null; }
   try {
     await api(`oportunidades?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(cambio) });
     aviso(`${nombreCompleto(o.contacto)} pasó a ${etapa}`);
-    await refrescar();
+    refrescar();
+    if (etapa === 'PROPUESTA ENVIADA') await ofrecerPropuesta(await traerOportunidad(id));
   } catch (e) { aviso(e.message, true); }
+}
+
+/* ----- Baja: finaliza los servicios, deja las tareas para sacar los accesos y abre el mail de cierre (BAJ-01) ----- */
+const MOTIVOS_BAJA = ['Terminó el proyecto', 'Presupuesto', 'Resultados', 'Lo maneja internamente', 'Pausa temporal', 'Otro'];
+function accesosARetirar(familias) {
+  const t = f => familias.includes(f), items = [];
+  if (t('ESCALA') || t('SISTEMA')) items.push('el usuario de la agencia en su Administrador Comercial de Meta (cuentas publicitarias, páginas, Instagram, píxel y catálogo)');
+  if (t('FUERZA') || t('SISTEMA')) items.push('el usuario de la agencia en Google Ads y Google Analytics');
+  if (t('SISTEMA')) items.push('si corresponde, el colaborador en su tienda y los accesos a Tag Manager, Search Console y Merchant Center');
+  if (!items.length) items.push('los accesos a sus cuentas publicitarias');
+  items.push('su usuario de VB Metrics');
+  return items;
+}
+const unirLista = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
+async function darDeBaja(c, activos) {
+  const familias = [...new Set(activos.map(k => familia(k.servicios ? k.servicios.nombre : k.servicio)))];
+  const accesos = accesosARetirar(familias);
+  const r = await modal(`<form class="ancho"><h3>Dar de baja · ${esc(c.cuenta ? c.cuenta.marca : nombreCompleto(c))}</h3>
+    <label>Qué servicios terminan</label>${activos.map(k => `<label class="check"><input type="checkbox" name="k_${k.id}" checked> ${esc(k.servicios ? lindo(k.servicios.nombre) : k.servicio)} (desde ${fechaCorta(k.fecha_inicio)})</label>`).join('')}
+    <div class="dos"><div><label>Último día</label><input type="date" name="fin" required value="${hoy()}"></div>
+      <div><label>Motivo</label><select name="motivo" required>${opciones(MOTIVOS_BAJA, '', 'Elegí un motivo')}</select></div></div>
+    <label>Resumen de lo realizado (va en el mail de cierre)</label><textarea name="resumen" rows="4" required placeholder="Qué armamos, qué resultados se lograron, qué le recomendamos de acá en adelante."></textarea>
+    <label>Cierre administrativo (opcional)</label><textarea name="admin" rows="2" placeholder="Ej: No quedan pagos pendientes. / Queda pendiente el pago de diciembre."></textarea>
+    <label>Accesos para sacar (quedan como tareas del equipo)</label>${accesos.map((a, i) => `<label class="check"><input type="checkbox" name="a_${i}" checked> ${esc(a.charAt(0).toUpperCase() + a.slice(1))}</label>`).join('')}
+    <label class="check"><input type="checkbox" name="a_asana" checked> Archivar su proyecto de Asana</label>
+    <div class="acciones"><button type="button" data-cancelar>Cancelar</button><button class="primario">Dar de baja y armar el mail</button></div></form>`);
+  if (!r) return false;
+  const elegidos = activos.filter(k => r['k_' + k.id]);
+  if (!elegidos.length) { aviso('Elegí al menos un servicio', true); return false; }
+  const tareas = accesos.filter((a, i) => r['a_' + i]).map(a => 'sacar ' + a);
+  if (r.a_asana) tareas.push('archivar el proyecto de Asana');
+  try {
+    await api('rpc/dar_de_baja', { method: 'POST', body: JSON.stringify({ ids: elegidos.map(k => k.id), datos: { fecha_fin: r.fin, motivo: r.motivo, accesos: tareas } }) });
+  } catch (e) { aviso(e.message, true); return false; }
+  const inicio = elegidos.map(k => k.fecha_inicio).sort()[0];
+  await abrirMail(c, null, 'BAJ-01', {
+    servicio: unirLista(elegidos.map(k => familia(k.servicios ? k.servicios.nombre : k.servicio)).filter((x, i, l) => l.indexOf(x) === i)),
+    fecha_fin: fechaLarga(r.fin), fecha_inicio: fechaLarga(inicio), resumen_realizado: r.resumen.trim(),
+    cierre_administrativo: (r.admin || '').trim() || ' ', accesos_a_retirar: unirLista(accesos.map(a => a.replace(/\bsus\b/g, 'tus').replace(/\bsu\b/g, 'tu')))
+  });
+  return true;
+}
+const fechaLarga = f => new Date(f + 'T12:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
+
+/* ----- Propuesta lista: se manda el link por WhatsApp o por mail ----- */
+const linkPropuesta = o => (CFG.link_crm || 'https://soyvanebrombinads.com.ar/crm/') + '?propuesta=' + o.propuesta_clave;
+async function ofrecerPropuesta(o) {
+  const c = o.contacto;
+  const r = await modal(`<form><h3>Propuesta lista</h3><p style="color:var(--quiet);margin:6px 0 0">${esc(resumenPropuesta(o.propuesta))}</p>
+    <p style="margin:10px 0 0">Desde el link la acepta, firma el acuerdo y ve los datos de pago. <a href="${esc(linkPropuesta(o))}" target="_blank">Ver cómo la ve</a></p>
+    <div class="acciones"><button type="button" data-cancelar>Ahora no</button>
+      ${c.email ? '<button type="button" data-elegir="mail">Por mail</button>' : ''}
+      ${c.whatsapp ? '<button class="primario" type="button" data-elegir="wa">Por WhatsApp</button>' : ''}</div></form>`, true);
+  if (r === 'wa') return responderWhatsApp(c, o, RESPUESTAS_WA['PROPUESTA ENVIADA']);
+  if (r === 'mail') return abrirMail(c, o, 'CAP-10');
 }
 
 /* =====================================================================
@@ -476,10 +865,11 @@ async function abrirFicha(contactoId) {
   f.classList.remove('oculto');
   f.innerHTML = '<p style="color:var(--quiet)">Cargando…</p>';
   try {
-    const [c] = await api(`contactos?id=eq.${contactoId}&select=*,cuenta:cuentas(marca),` +
-      `oportunidades(id,etapa,fecha_apertura,fecha_cierre,motivo_cierre,servicio_interes,proxima_accion,proxima_accion_fecha,reactivar_el,notas,cuenta:cuentas(marca)),` +
+    const CU = 'id,marca,pais,tipo_negocio,razon_social,id_fiscal,condicion_iva,direccion,drive_folder_id,asana_project_id';
+    const [c] = await api(`contactos?id=eq.${contactoId}&select=*,cuenta:cuentas(${CU}),` +
+      `oportunidades(id,etapa,fecha_apertura,fecha_cierre,motivo_cierre,servicio_interes,proxima_accion,proxima_accion_fecha,reactivar_el,notas,reunion_en,propuesta,propuesta_clave,acuerdo,acuerdo_firmado_en,onboarding_en,cuenta:cuentas(${CU})),` +
       `interacciones(id,canal,entrante,plantilla,contenido,ocurrido_en,autor:equipo(nombre))`);
-    const contratos = await api(`contratos?contacto_id=eq.${contactoId}&select=servicio,estado,fecha_inicio,fecha_fin,honorario_actual,honorario,moneda_pago,cuenta:cuentas(marca)&order=fecha_inicio.desc`);
+    const contratos = await api(`contratos?contacto_id=eq.${contactoId}&select=id,servicio,estado,fecha_inicio,fecha_fin,honorario_actual,honorario,moneda_pago,motivo_baja,dia_cobro,servicios(nombre,facturacion),cuenta:cuentas(marca)&order=fecha_inicio.desc`).catch(() => []);
     dibujarFicha(c, contratos);
   } catch (e) { f.innerHTML = `<p>${esc(e.message)}</p>`; }
 }
@@ -497,6 +887,10 @@ function dibujarFicha(c, contratos) {
     ${wa}
     ${c.whatsapp && respuesta
       ? `<button class="primario" id="responder-wa" style="margin-left:6px">${esc(respuesta.boton)}</button>` : ''}
+    ${opActual && MAILS[opActual.etapa] && c.email
+      ? `<button class="${respuesta ? '' : 'primario'}" id="mandar-mail" style="margin-left:6px">${esc(MAILS[opActual.etapa].boton)}</button>` : ''}
+    ${opActual && ['AVANZAMOS', 'PROPUESTA ENVIADA'].includes(opActual.etapa) && hayPropuesta(opActual.propuesta)
+      ? `<button class="${opActual.etapa === 'AVANZAMOS' ? 'primario' : ''}" id="ya-pago" style="margin-left:6px">Ya pagó</button>` : ''}
     ${c.whatsapp && (!opActual || ['NUEVO LEAD', 'FORMULARIO ENVIADO'].includes(opActual.etapa))
       ? `<button class="${respuesta ? '' : 'primario'}" id="mandar-form" style="margin-left:6px">Mandar formulario por WhatsApp</button>` : ''}
     <section><h4>Datos</h4><dl class="datos">
@@ -504,6 +898,8 @@ function dibujarFicha(c, contratos) {
       <dt>WhatsApp</dt><dd>${esc(c.whatsapp || '')}</dd>
       <dt>País</dt><dd>${esc(c.pais || '')}</dd>
       <dt>Llegó por</dt><dd>${esc(c.fuente_original || '')}</dd>
+      ${c.cuenta && (c.cuenta.drive_folder_id || c.cuenta.asana_project_id) ? `<dt>Espacios</dt><dd>${c.cuenta.drive_folder_id ? `<a href="https://drive.google.com/drive/folders/${esc(c.cuenta.drive_folder_id)}" target="_blank">Carpeta de Drive</a>` : ''}${c.cuenta.drive_folder_id && c.cuenta.asana_project_id ? ' · ' : ''}${c.cuenta.asana_project_id ? `<a href="https://app.asana.com/0/${esc(c.cuenta.asana_project_id)}" target="_blank">Proyecto de Asana</a>` : ''}</dd>` : ''}
+      ${c.cuenta && (c.cuenta.razon_social || c.cuenta.id_fiscal) ? `<dt>Factura a</dt><dd>${esc([c.cuenta.razon_social, c.cuenta.id_fiscal, c.cuenta.condicion_iva].filter(Boolean).join(' · '))}</dd>` : ''}
     </dl></section>
 
     <section><h4>Oportunidades (${ops.length})</h4>
@@ -512,6 +908,15 @@ function dibujarFicha(c, contratos) {
           <span style="color:var(--quiet)">desde ${fechaCorta(o.fecha_apertura)}${o.fecha_cierre ? ' · cerró ' + fechaCorta(o.fecha_cierre) : ''}</span></div>
         ${o.cuenta ? `<div class="sub">${esc(o.cuenta.marca)}</div>` : ''}
         ${o.servicio_interes ? `<div><span class="chip">${esc(o.servicio_interes)}</span></div>` : ''}
+        ${o.reunion_en ? `<div class="sub">Reunión: ${esc(fechaReunion(o.reunion_en))} ${esc(horaReunion(o.reunion_en))}
+          ${o.etapa === 'REUNIÓN AGENDADA' ? `<button class="link" data-reunion="${o.id}">cambiar</button>` : ''}</div>` : ''}
+        ${hayPropuesta(o.propuesta) ? `<div class="sub">Propuesta: ${esc(resumenPropuesta(o.propuesta))}
+          ${ETAPAS_ABIERTAS.includes(o.etapa) ? `<button class="link" data-propuesta="${o.id}">editar</button> · <a href="${esc(linkPropuesta(o))}" target="_blank">ver link</a> · <button class="link" data-copiar="${esc(linkPropuesta(o))}">copiar link</button>` : ''}</div>` : ''}
+        ${o.etapa === 'GANADA' && o.onboarding_en !== undefined ? (o.onboarding_en
+          ? `<div class="sub" style="color:var(--ok)">✓ Bienvenida lista ${fechaCorta(o.onboarding_en)} (carpeta, Asana y mail en Borradores)</div>`
+          : `<div class="sub" style="color:var(--warn)">Preparando carpeta, Asana y mail de bienvenida (tarda unos minutos)</div>`) : ''}
+        ${o.acuerdo_firmado_en ? `<div class="sub" style="color:var(--ok)">✓ Acuerdo firmado el ${fechaCorta(o.acuerdo_firmado_en)}</div>`
+          : o.etapa === 'AVANZAMOS' ? `<div class="sub" style="color:var(--warn)">Falta que firme el acuerdo</div>` : ''}
         ${o.motivo_cierre ? `<div style="color:var(--bad)">Motivo: ${esc(o.motivo_cierre)}</div>` : ''}
         ${ETAPAS_ABIERTAS.includes(o.etapa) ? `<form class="form-linea form-prox" data-op="${o.id}" data-standby="${o.etapa === 'STAND BY'}" style="margin-top:6px">
             <input name="titulo" value="${esc(o.proxima_accion || '')}" placeholder="Próxima acción (ej: mandar propuesta)">
@@ -523,9 +928,11 @@ function dibujarFicha(c, contratos) {
     </section>
 
     ${contratos.length ? `<section><h4>Contratos (${contratos.length})</h4>
-      ${contratos.map(k => `<div class="op"><b>${esc(k.servicio)}</b> · ${esc(k.estado)}
+      ${contratos.map(k => `<div class="op"><b>${esc(k.servicios ? lindo(k.servicios.nombre) : k.servicio)}</b> · ${esc(k.estado)}
         <div class="sub">${esc(k.cuenta ? k.cuenta.marca : '')} · ${fechaCorta(k.fecha_inicio)}${k.fecha_fin ? ' a ' + fechaCorta(k.fecha_fin) : ''}
-        · USD ${esc(k.honorario_actual || k.honorario)} · paga en ${esc(k.moneda_pago || 'USD')}</div></div>`).join('')}
+        · USD ${esc(k.honorario_actual || k.honorario)} · paga en ${esc(k.moneda_pago || 'USD')}${k.motivo_baja ? ' · baja: ' + esc(k.motivo_baja) : ''}</div>
+        ${k.estado === 'ACTIVO' && /mensual/i.test((k.servicios && k.servicios.facturacion) || '') ? `<div class="sub">${k.dia_cobro ? `Se cobra el día ${k.dia_cobro} de cada mes` : '<span style="color:var(--warn)">Sin día de cobro: cargalo cuando se active la gestión</span>'} <button class="link" data-dia="${k.id}" data-actual="${k.dia_cobro || ''}">${k.dia_cobro ? 'cambiar' : 'cargar'}</button></div>` : ''}</div>`).join('')}
+      ${contratos.some(k => k.estado !== 'FINALIZADO') ? '<button id="dar-baja" style="margin-top:6px">Dar de baja</button>' : ''}
     </section>` : ''}
 
     <section><h4>Historial</h4>
@@ -549,6 +956,32 @@ function dibujarFicha(c, contratos) {
     catch (err) { aviso(err.message, true); }
   });
   if ($('#responder-wa')) $('#responder-wa').onclick = () => responderWhatsApp(c, opActual, respuesta);
+  if ($('#ya-pago')) $('#ya-pago').onclick = async () => { if (await darDeAlta(await traerOportunidad(opActual.id))) { abrirFicha(c.id); refrescar(); } };
+  if ($('#dar-baja')) $('#dar-baja').onclick = async () => { if (await darDeBaja(c, contratos.filter(k => k.estado !== 'FINALIZADO'))) { abrirFicha(c.id); refrescar(); } };
+  $('#ficha').querySelectorAll('[data-dia]').forEach(b => b.onclick = async () => {
+    const r = await modal(`<form><h3>Día de cobro</h3><p style="color:var(--quiet);margin:0">Desde que se activa la gestión, se cobra este día de cada mes.</p>
+      <label>Día del mes</label><input name="dia" type="number" min="1" max="31" required value="${esc(b.dataset.actual)}">
+      <div class="acciones"><button type="button" data-cancelar>Cancelar</button><button class="primario">Guardar</button></div></form>`);
+    if (!r) return;
+    try { await api(`contratos?id=eq.${b.dataset.dia}`, { method: 'PATCH', body: JSON.stringify({ dia_cobro: Number(r.dia) }) }); aviso('Guardado'); abrirFicha(c.id); refrescar(); }
+    catch (e) { aviso(e.message, true); }
+  });
+  $('#ficha').querySelectorAll('[data-copiar]').forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Link copiado'); } catch (e) { aviso(b.dataset.copiar); }
+  });
+  if ($('#mandar-mail')) $('#mandar-mail').onclick = () => abrirMail(c, opActual, MAILS[opActual.etapa].plantilla);
+  $('#ficha').querySelectorAll('[data-propuesta]').forEach(b => b.onclick = async () => {
+    const o = await traerOportunidad(b.dataset.propuesta), p = await armarPropuesta(o);
+    if (!p) return;
+    try { await api(`oportunidades?id=eq.${o.id}`, { method: 'PATCH', body: JSON.stringify({ propuesta: p, servicio_interes: servicioPrincipal(p) }) }); aviso('Propuesta guardada'); abrirFicha(c.id); }
+    catch (e) { aviso(e.message, true); }
+  });
+  $('#ficha').querySelectorAll('[data-reunion]').forEach(b => b.onclick = async () => {
+    const o = await traerOportunidad(b.dataset.reunion), r = await pedirReunion(o);
+    if (!r) return;
+    try { await api(`oportunidades?id=eq.${o.id}`, { method: 'PATCH', body: JSON.stringify(r) }); aviso('Reunión guardada'); abrirFicha(c.id); refrescar(); }
+    catch (e) { aviso(e.message, true); }
+  });
   if ($('#mandar-form')) $('#mandar-form').onclick = () => mandarFormulario(c, ops.find(o => ETAPAS_ABIERTAS.includes(o.etapa)));
   $('#form-nota').onsubmit = async e => {
     e.preventDefault();
@@ -574,15 +1007,18 @@ const NOMBRE_MES = f => new Date(f + 'T12:00:00').toLocaleDateString('es-AR', { 
 async function cargarHoy() {
   const abiertas = `etapa=in.(${ETAPAS_ABIERTAS.map(e => `"${e}"`).join(',')})`.replace(/ /g, '%20');
   const desde = primeroDeMes(hoy(), -1);
-  const [tareas, ops, config, contratos, cobros] = await Promise.all([
+  const mes = primeroDeMes(hoy());
+  const [tareas, ops, config, contratos, cobros, ingCobros, ingCompras] = await Promise.all([
     api(`tareas?select=id,titulo,vence_el,automatica,asignada:equipo(nombre),oportunidad:oportunidades(contacto_id,contacto:contactos(nombre,apellido))&hecha=eq.false&order=vence_el`),
-    api(`oportunidades?select=id,etapa,fecha_apertura,proxima_accion,proxima_accion_fecha,reactivar_el,` +
+    api(`oportunidades?select=id,etapa,fecha_apertura,proxima_accion,proxima_accion_fecha,reactivar_el,reunion_en,acuerdo_firmado_en,` +
         `contacto:contactos(id,nombre,apellido,whatsapp,interacciones(ocurrido_en,canal)),cuenta:cuentas(marca)&${abiertas}`),
     api('configuracion?select=clave,valor'),
-    api(`contratos?select=id,contacto_id,cuenta_id,servicio,dia_cobro,fecha_inicio,moneda_pago,honorario,honorario_actual,forma_pago,cuenta:cuentas(marca),contacto:contactos(nombre,apellido),servicios(facturacion)&estado=eq.ACTIVO`),
-    api(`cobros?select=contrato_id,contacto_id,periodo,estado&periodo=gte.${desde}&estado=neq.ANULADO`)
+    api(`contratos?select=id,contacto_id,cuenta_id,servicio,dia_cobro,fecha_inicio,moneda_pago,honorario,honorario_actual,forma_pago,cuenta:cuentas(marca),contacto:contactos(id,nombre,apellido,email),servicios(nombre,facturacion)&estado=eq.ACTIVO`),
+    api(`cobros?select=contrato_id,contacto_id,periodo,estado&periodo=gte.${desde}&estado=neq.ANULADO&or=(tipo.is.null,tipo.neq.SETUP)`),
+    api(`cobros?select=monto,moneda,tipo&fecha_cobro=gte.${mes}&estado=eq.ACREDITADO`).catch(() => []),
+    api(`compras?select=monto,moneda&fecha=gte.${mes}`).catch(() => [])
   ]);
-  HOY = { tareas, ops, contratos, cobros, cfg: Object.fromEntries(config.map(c => [c.clave, c.valor])) };
+  HOY = { tareas, ops, contratos, cobros, ingCobros, ingCompras, cfg: Object.fromEntries(config.map(c => [c.clave, c.valor])) };
 }
 
 function seguimientos() {
@@ -597,12 +1033,22 @@ function seguimientos() {
       else if (!o.reactivar_el) lista.push({ o, nombre, marca, que: 'STAND BY sin fecha para retomar: abrí la ficha y poné cuándo', orden: 4 });
       continue;
     }
-    if (o.proxima_accion_fecha && o.proxima_accion_fecha <= t)
+    const diaReunion = o.reunion_en ? new Date(o.reunion_en).toLocaleDateString('sv', { timeZone: 'America/Argentina/Buenos_Aires' }) : null;
+    if (o.etapa === 'AVANZAMOS' && o.acuerdo_firmado_en)
+      lista.push({ o, nombre, marca, que: `Firmó el acuerdo el ${fechaCorta(o.acuerdo_firmado_en)}: cuando llegue el pago, abrí la ficha y tocá "Ya pagó"`, orden: 0 });
+    else if (o.etapa === 'REUNIÓN AGENDADA' && diaReunion === sumarDias(t, 1))
+      lista.push({ o, nombre, marca, que: `Mañana tiene reunión a las ${horaReunion(o.reunion_en)}: mandale el recordatorio`, orden: 0 });
+    else if (o.etapa === 'REUNIÓN AGENDADA' && diaReunion && diaReunion < t)
+      lista.push({ o, nombre, marca, que: 'Ya tuvo la reunión: armá la propuesta (pasala a PROPUESTA ENVIADA)', orden: 1 });
+    else if (o.proxima_accion_fecha && o.proxima_accion_fecha <= t)
       lista.push({ o, nombre, marca, que: o.proxima_accion || 'Próxima acción', cuando: o.proxima_accion_fecha, orden: 1 });
-    else if (o.etapa === 'PROPUESTA ENVIADA' && d >= diasPropuesta)
-      lista.push({ o, nombre, marca, que: `Re-contactar por la propuesta (CAP-11) · ${d} días sin respuesta`, orden: 2 });
-    else if (d >= diasManual)
-      lista.push({ o, nombre, marca, que: `${o.etapa} · ${d} días sin contacto${o.proxima_accion ? ' · → ' + o.proxima_accion : ''}`, orden: 3 });
+    else if (o.etapa === 'NUEVO LEAD' && d >= 1)
+      lista.push({ o, nombre, marca, que: `Lead nuevo sin responder${o.proxima_accion ? ' · ' + o.proxima_accion : ''}`, orden: 2 });
+  }
+  for (const k of HOY.contratos) {
+    if (k.dia_cobro || !/mensual/i.test((k.servicios && k.servicios.facturacion) || '')) continue;
+    lista.push({ o: { contacto: { id: k.contacto_id } }, nombre: k.cuenta ? k.cuenta.marca : nombreCompleto(k.contacto), marca: lindo((k.servicios && k.servicios.nombre) || k.servicio),
+      que: 'En configuración: cuando se active la gestión, cargá su día de cobro en la ficha', orden: 3 });
   }
   return lista.sort((a, b) => a.orden - b.orden);
 }
@@ -663,7 +1109,7 @@ function dibujarHoy() {
     </form>
     ${proximas.length ? `<h2>Próximos días <span>${proximas.length}</span></h2>${proximas.map(tareaFila).join('')}` : ''}
 
-    <h2>Seguimientos <span>${segs.length}</span></h2>
+    <h2>Para hacer <span>${segs.length}</span></h2>
     ${segs.map(x => fila({
       titulo: `<b>${esc(x.nombre)}</b>${x.marca ? ' · ' + esc(x.marca) : ''}`, sub: esc(x.que), contacto: x.o.contacto.id,
       cuando: x.o.contacto.whatsapp ? `<a class="wa" href="https://wa.me/${x.o.contacto.whatsapp.replace('+', '')}" target="_blank">WhatsApp</a>` : ''
@@ -671,14 +1117,16 @@ function dibujarHoy() {
 
     ${HOY.contratos.length ? `<h2>Cobros <span>${cobros.length}</span></h2>
     ${cobros.map((x, i) => fila({
-      titulo: `<b>${esc(x.k.cuenta ? x.k.cuenta.marca : nombreCompleto(x.k.contacto))}</b> · ${esc(x.k.servicio)}`,
+      titulo: `<b>${esc(x.k.cuenta ? x.k.cuenta.marca : nombreCompleto(x.k.contacto))}</b> · ${esc(x.ks.map(k => lindo((k.servicios && k.servicios.nombre) || k.servicio)).join(' + '))}`,
       sub: `${NOMBRE_MES(x.periodo)} · se cobra el ${fechaCorta(x.fechaCobro)} · en ${esc(x.k.moneda_pago || 'USD')}`,
-      contacto: x.k.contacto_id, cuando: `${x.vencido ? 'vencido' : 'por cobrar'} <button class="primario" data-cobrar="${i}" style="margin-left:8px">Ya cobré</button>`,
+      contacto: x.k.contacto_id, cuando: `${x.vencido ? 'vencido' : 'por cobrar'} <button data-honorarios="${i}" style="margin-left:8px">Mail de honorarios</button><button class="primario" data-cobrar="${i}" style="margin-left:6px">Ya cobré</button>`,
       clase: x.vencido ? 'dias-bad' : 'dias-warn'
-    })).join('') || '<div class="vacio">No hay cobros pendientes.</div>'}` : ''}`;
+    })).join('') || '<div class="vacio">No hay cobros pendientes.</div>'}` : ''}
+    ${ingresosHtml()}`;
 
   $('#hoy').querySelectorAll('[data-contacto]').forEach(el => el.onclick = () => abrirFicha(el.dataset.contacto));
   $('#hoy').querySelectorAll('[data-cobrar]').forEach(b => b.onclick = () => registrarCobro(cobros[Number(b.dataset.cobrar)]));
+  $('#hoy').querySelectorAll('[data-honorarios]').forEach(b => b.onclick = () => mailHonorarios(cobros[Number(b.dataset.honorarios)]));
   $('#hoy').querySelectorAll('[data-tarea]').forEach(cb => cb.onchange = async () => {
     try { await api(`tareas?id=eq.${cb.dataset.tarea}`, { method: 'PATCH', body: JSON.stringify({ hecha: true }) }); aviso('Tarea hecha'); refrescar(); }
     catch (e) { aviso(e.message, true); cb.checked = false; }
@@ -691,6 +1139,40 @@ function dibujarHoy() {
       aviso('Tarea agregada'); refrescar();
     } catch (err) { aviso(err.message, true); }
   };
+}
+
+/* ----- Ingresos del mes: honorarios, pagos únicos y productos digitales, todo junto ----- */
+function ingresosHtml() {
+  const { ingCobros = [], ingCompras = [] } = HOY;
+  if (!ingCobros.length && !ingCompras.length && !HOY.contratos.length) return '';
+  const grupos = [
+    ['Honorarios mensuales', ingCobros.filter(c => c.tipo !== 'SETUP')],
+    ['Configuraciones y pagos únicos', ingCobros.filter(c => c.tipo === 'SETUP')],
+    ['Productos digitales', ingCompras]
+  ];
+  const suma = (l, m) => l.filter(x => x.moneda === m).reduce((t, x) => t + Number(x.monto), 0);
+  const celda = l => ['ARS', 'USD'].map(m => suma(l, m) ? `${m === 'ARS' ? '$' : 'USD'} ${fmt(suma(l, m))}` : '').filter(Boolean).join(' + ') || '-';
+  const todos = grupos.flatMap(g => g[1]);
+  return `<h2>Ingresos de ${NOMBRE_MES(hoy())}</h2>
+    ${grupos.map(([t, l]) => `<div class="item"><div class="que">${t}<small>${l.length} pago${l.length === 1 ? '' : 's'}</small></div><span class="cuando">${celda(l)}</span></div>`).join('')}
+    <div class="item"><div class="que"><b>Total cobrado</b></div><span class="cuando"><b>${celda(todos)}</b></span></div>`;
+}
+
+/* ----- Mail de honorarios del mes (FAC-01): se abre en Gmail para revisarlo y mandarlo ----- */
+async function mailHonorarios(x) {
+  const ks = x.ks, k0 = x.k, mon = k0.moneda_pago || 'USD';
+  // USD: el honorario actual de cada servicio. ARS: el precio fijo de lista en pesos.
+  const lineas = ks.map(k => ({ nombre: lindo((k.servicios && k.servicios.nombre) || k.servicio),
+    monto: mon === 'ARS' ? (precioDe(k.servicio, 'ARS') || 0) : Number(k.honorario_actual || k.honorario) || 0 }));
+  const total = lineas.reduce((t, l) => t + l.monto, 0);
+  const periodo = new Date(x.periodo + 'T12:00:00').toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+  const c = { ...k0.contacto, id: k0.contacto_id, cuenta: k0.cuenta };
+  await abrirMail(c, null, 'FAC-01', {
+    periodo: periodo.charAt(0).toUpperCase() + periodo.slice(1), moneda: mon, total: fmt(total),
+    detalle_servicios: lineas.map(l => `- ${l.nombre}: ${mon} ${fmt(l.monto)}`).join('\n'),
+    fecha_pago: fechaLarga(x.fechaCobro), fecha_vencimiento: fechaLarga(sumarDias(x.fechaCobro, Number(HOY.cfg.aviso_cobro_vencido_dias || 4))),
+    datos_pago: CFG[mon === 'ARS' ? 'pago_ars' : 'pago_usd'] || ''
+  });
 }
 
 /* ----- Formulario de relevamiento por WhatsApp: abre el chat con el mensaje y el link (con sus datos precargados),
@@ -724,18 +1206,16 @@ const RESPUESTAS_WA = {
   'FORMULARIO RECIBIDO': { plantilla: 'SAL-01', boton: 'Saludar por WhatsApp' },
   'CALIFICA': { plantilla: 'CAP-05', boton: 'Mandar reunión de diagnóstico' },
   'CALIFICA ASESORÍA': { plantilla: 'CAP-06', boton: 'Mandar propuesta CLARIDAD' },
-  'NO CALIFICA': { plantilla: 'CAP-08', boton: 'Mandar respuesta (no califica)' }
+  'NO CALIFICA': { plantilla: 'CAP-08', boton: 'Mandar respuesta (no califica)' },
+  'REUNIÓN AGENDADA': { plantilla: 'CAP-09', boton: 'Recordar la reunión por WhatsApp' },
+  'PROPUESTA ENVIADA': { plantilla: 'PRO-01', boton: 'Mandar propuesta por WhatsApp' }
 };
 async function responderWhatsApp(c, op, r) {
   const ventana = window.open('', '_blank'); // se abre ya, para que el navegador no la bloquee
   let texto = '';
   try {
     const [pl] = await api(`plantillas?select=cuerpo&codigo=eq.${encodeURIComponent(r.plantilla)}`);
-    const conf = await api('configuracion?select=clave,valor&clave=like.link_*');
-    texto = pl ? pl.cuerpo : '';
-    const vars = { primer_nombre: c.nombre || '', marca: c.cuenta ? c.cuenta.marca : '' };
-    conf.forEach(x => vars[x.clave] = x.valor);
-    texto = texto.replace(/\{\{(\w+)\}\}/g, (m, k) => vars[k] !== undefined ? vars[k] : m);
+    texto = pl ? rellenar(pl.cuerpo, { ...variables(c, op), primer_nombre: c.nombre || '' }) : '';
   } catch (e) {}
   if (!texto) { ventana.close(); return aviso('No encontré la plantilla ' + r.plantilla, true); }
   ventana.location = `https://wa.me/${c.whatsapp.replace('+', '')}?text=${encodeURIComponent(texto)}`;
@@ -817,10 +1297,170 @@ async function refrescar() {
   else if (vista === 'pipeline') { await cargarOportunidades(); dibujarPipeline(); }
   else { await cargarContactos(); dibujarContactos(); }
 }
+const ACUERDO = {
+ "version": "2026-12 (formulario 03)",
+ "intro": "El presente documento constituye un contrato de prestación de servicios publicitarios, cuyo objetivo es establecer de manera clara el alcance del plan seleccionado para tu negocio, así como los roles, responsabilidades y condiciones de trabajo entre ambas partes.\nTu aceptación formaliza el vínculo profesional con la Agencia y confirma que comprendés y aceptás los términos bajo los cuales se desarrollará el servicio.",
+ "agencia": "Vanesa Débora Brombin, CUIT 27-33970940-3, e-mail agencia@vanesabrombin.com, con domicilio en Barrio Juan B. Justo Mza 19 Lote 3 Casa 3, de la Ciudad de Córdoba Capital de la Provincia de Córdoba, República Argentina.",
+ "clausulas": [
+  [
+   "PRIMERO: OBJETO DEL CONTRATO",
+   "El Cliente contrata a la agencia VANESA BROMBIN PUBLICIDAD DIGITAL para la prestación de servicios de publicidad digital, los cuales incluyen instancias de configuración inicial (setup) y/o implementación mensual (gestión y optimización de campañas).\n\nEl servicio se organiza en dos etapas:\n\n1. Configuración inicial (Setup): \nConstituye un paso previo necesario para garantizar el correcto funcionamiento de las campañas. Será condición obligatoria para avanzar con la etapa de implementación.\nEtapa estratégica y técnica en la que se realiza:\nAuditoría de activos digitales (cuentas publicitarias, píxeles, eventos, etc.)\nConfiguración de herramientas necesarias (Business Manager, píxel, conversiones, catálogos, etc.)\nDefinición de estructura de campañas\nPreparación de la base estratégica para la implementación\nEsta instancia tiene carácter puntual (no mensual).\nLa Agencia se reserva el derecho de recomendar y/o requerir esta instancia antes de iniciar la gestión mensual, con el fin de asegurar resultados medibles y una correcta ejecución del servicio.\n 2. Implementación y gestión mensual \nEtapa en la que la agencia:\nEjecuta, gestiona y optimiza campañas publicitarias\nRealiza seguimiento y análisis de métricas\nAplica mejoras continuas en base a resultados\nMantiene comunicación y reportes según el plan contratado\nEsta instancia tiene carácter mensual y continuo, según el servicio seleccionado."
+  ],
+  [
+   "SEGUNDO: SERVICIO CONTRATADO",
+   "{{SERVICIO}}"
+  ],
+  [
+   "TERCERO: CONFIGURACIÓN Y ALCANCE DEL SERVICIO",
+   "La puesta en marcha es la etapa técnica y estratégica previa a la gestión mensual, y es condición obligatoria para iniciarla. Incluye:\n\n• Auditoría de cuentas, píxel/eventos y activos digitales existentes\n• Configuración técnica de Business Manager, cuenta publicitaria, píxel y conversiones\n• Definición de estructura de campañas, objetivos y audiencias\n• Lineamientos estratégicos para las piezas creativas\n• Validación técnica final antes del lanzamiento\n\nEs una instancia única (no mensual) y no incluye la gestión activa de campañas, que corresponde a la etapa de Implementación. No garantiza resultados inmediatos: su objetivo es dejar la cuenta lista para operar."
+  ],
+  [
+   "CUARTO: HONORARIOS Y FORMA DE PAGO",
+   "{{HONORARIOS}}"
+  ],
+  [
+   "QUINTO: PLAZOS, RENOVACIÓN Y TERMINACIÓN",
+   "La Configuración tiene una duración estimada de 15 a 20 días hábiles desde la confirmación del servicio, el pago y la entrega completa de accesos y materiales; el plazo puede extenderse por demoras del Cliente o de las plataformas.\n\nLa Implementación es mensual y se renueva automáticamente. Cualquiera de las partes puede dar de baja el servicio con 30 días corridos de aviso por los canales oficiales. La Agencia puede además suspender o finalizar el servicio por falta de pago o incumplimiento de obligaciones, notificando previamente al Cliente.\n\nEn todos los casos de finalización, el Cliente abona los honorarios del período en curso y no hay devoluciones por servicios ya prestados. La Agencia no garantiza plazos ni resultados específicos, ya que dependen de la inversión publicitaria, el mercado y la oferta del Cliente."
+  ],
+  [
+   "SEXTO: OBLIGACIONES DEL CLIENTE",
+   "El Cliente se compromete a cumplir con las siguientes obligaciones durante la prestación del servicio: \n\n📌 1. Entrega de accesos e información\nProporcionar en tiempo y forma los accesos necesarios a las plataformas (Meta Ads, Business Manager, sitio web, etc.)\nBrindar la información solicitada para la correcta configuración e implementación del servicio\n📌 2. Entrega de materiales\nProporcionar las piezas creativas necesarias para la ejecución de campañas (imágenes, videos, textos, etc.), salvo que se acuerde lo contrario\nRespetar los lineamientos y recomendaciones estratégicas brindadas por la Agencia\n📌 3. Tiempos de respuesta\nResponder a solicitudes, validaciones o requerimientos dentro de plazos razonables\nComprender que las demoras en la respuesta pueden impactar en los tiempos del servicio\n📌 4. Participación en el proceso\nParticipar activamente en el desarrollo del servicio, especialmente en instancias de validación, revisión y toma de decisiones\nAsistir a las reuniones pautadas o reprogramarlas con antelación\n📌 5. Responsabilidad sobre la oferta\nGarantizar que los productos, servicios, precios y condiciones ofrecidas sean claros, reales y estén actualizados\nAsegurar el correcto funcionamiento de su sitio web, landing page o canal de ventas\n📌 6. Cumplimiento de pagos\nAbonar los honorarios en los plazos acordados\nComprender que la falta de pago podrá implicar la pausa o suspensión del servicio\n📌 7. Publicidad y toma de decisiones\nComprender que la Agencia ejecuta y optimiza campañas en base a la estrategia definida\nAceptar que decisiones externas (cambios en la oferta, precios, disponibilidad, etc.) pueden impactar en los resultados\n⚠️ ACLARACIÓN IMPORTANTE\nEl correcto desarrollo del servicio depende en gran parte del cumplimiento de estas obligaciones por parte del Cliente.\nEl incumplimiento de las mismas podrá afectar los resultados, los plazos de ejecución o la continuidad del servicio."
+  ],
+  [
+   "SÉPTIMO: OBLIGACIONES DE LA AGENCIA",
+   "La agencia VANESA BROMBIN PUBLICIDAD DIGITAL se compromete a:\n\n📌 1. Ejecución del servicio\nBrindar el servicio contratado conforme a lo detallado en este contrato y en la propuesta de trabajo\nEjecutar las tareas correspondientes a cada etapa (configuración y/o implementación) según el alcance definido\n📌 2. Gestión y optimización\nImplementar, gestionar y optimizar campañas publicitarias en las plataformas correspondientes\nAplicar criterios técnicos y estratégicos para mejorar el rendimiento de las campañas\n📌 3. Análisis y seguimiento\nRealizar seguimiento de métricas relevantes\nAnalizar el rendimiento de las campañas para la toma de decisiones\n📌 4. Comunicación y reportes\nBrindar acceso a métricas y resultados a través de las herramientas definidas (Master Metrics u otras)\nComunicar avances, resultados y próximos pasos según el plan contratado\n📌 5. Asesoramiento estratégico\nProporcionar recomendaciones estratégicas en base a los datos obtenidos\nOrientar al Cliente en la toma de decisiones relacionadas a la publicidad\n📌 6. Profesionalismo y buenas prácticas\nEjecutar el servicio con criterios profesionales y buenas prácticas del sector\nMantenerse actualizada en relación a las herramientas y plataformas utilizadas\n⚠️ ACLARACIÓN IMPORTANTE\n\nLa Agencia no garantiza resultados específicos en términos de ventas, leads o retorno de inversión, ya que estos dependen de múltiples factores externos al servicio prestado."
+  ],
+  [
+   "OCTAVO: COMUNICACIÓN, CONFIDENCIALIDAD Y PROPIEDAD INTELECTUAL",
+   "COMUNICACIÓN: los canales oficiales son el email de la agencia y Asana. Todo lo relacionado con creatividades, configuración, estrategia e implementación se gestiona por Asana. WhatsApp es un canal complementario de uso administrativo: consultas sobre agenda de reuniones, honorarios o facturación. La Agencia responde dentro de 48 horas hábiles.\n\nCONFIDENCIALIDAD: ambas partes mantienen reserva sobre la información del negocio, estrategias, resultados y accesos compartidos durante el servicio, salvo información pública o requerimiento legal. La Agencia puede usar resultados generales con fines de portfolio, sin revelar datos sensibles del Cliente.\n\nPROPIEDAD INTELECTUAL: las metodologías, estructuras y procesos desarrollados por la Agencia son de su propiedad exclusiva y protegen su know-how, no el uso de las campañas. Finalizado el servicio, el Cliente conserva y puede seguir utilizando y gestionando libremente las campañas, cuentas y activos publicitarios generados en sus cuentas. Durante la vigencia del servicio, el Cliente y/o terceros no podrán modificar directamente las campañas que la Agencia gestiona sin coordinación previa, ya que puede afectar la estrategia, la medición y los resultados. El Cliente no podrá reproducir ni comercializar la metodología de la Agencia, y garantiza que los materiales que entrega no infringen derechos de terceros."
+  ]
+ ],
+ "honorarios_ARS": "Los honorarios se expresan y abonan en pesos argentinos. El valor acordado permanecerá vigente durante los primeros tres meses de contratación. Finalizado ese período, podrá actualizarse trimestralmente considerando la evolución acumulada del Índice de Precios al Consumidor publicado por el INDEC y las variaciones extraordinarias del contexto económico. Toda modificación será informada previamente al cliente.",
+ "honorarios_USD": "Los honorarios se expresan y abonan en dólares estadounidenses, por transferencia internacional o PayPal (+6% de comisión). El monto se mantiene fijo durante la vigencia del contrato, salvo variaciones cambiarias o de costos significativas, notificadas con 30 días corridos de anticipación.",
+ "datos_personales": "Autorizo el tratamiento de mis datos personales (nombre, DNI/CUIT, dirección y contacto) para la confección y gestión de este contrato, conforme a la Ley 25.326 de Protección de Datos Personales."
+};
+
+/* =====================================================================
+   PROPUESTA PÚBLICA (lo que ve la clienta): /crm/?propuesta=CLAVE
+   Ve la propuesta, la acepta, completa sus datos, firma el acuerdo y ve cómo pagar.
+   ===================================================================== */
+async function rpcPublica(fn, cuerpo) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST',
+    headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(cuerpo) });
+  const d = await r.json().catch(() => null);
+  if (!r.ok) throw new Error('No pudimos cargar la propuesta. Probá de nuevo en un rato.');
+  return d;
+}
+const plata = (m, n) => `${m === 'ARS' ? '$' : 'USD'} ${Math.round(Number(n) || 0).toLocaleString('es-AR')}`;
+const capital = s => { s = String(s || ''); if (s !== s.toUpperCase()) return s;
+  const [primera, ...resto] = s.split(' '), r = resto.join(' ').toLowerCase().replace('configuracion', 'configuración');
+  return /^(ESCALA|FUERZA|SISTEMA|CLARIDAD)$/.test(primera) ? primera + (r ? ' ' + r.charAt(0).toUpperCase() + r.slice(1) : '') : s.charAt(0) + s.slice(1).toLowerCase(); };
+const parrafos = t => esc(t).split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+
+function textoAcuerdo(d, f) {
+  const p = d.propuesta, m = p.moneda;
+  const ad = (p.adicionales || []).map(a => `• ${capital(a.nombre)}: ${plata(m, a.monto)}${/mensual/i.test(a.facturacion) ? ' por mes' : ' (pago único)'}`).join('\n');
+  const servicio = !p.mensual ? `El servicio contratado es ${capital(p.setup.nombre)}: asesoría estratégica 1:1 de 90 minutos por sesión.`
+    : `El servicio contratado es ${capital(p.mensual.nombre)}` + (p.camino === 'Ecommerce' ? ' (e-commerce)' : ' (infoproductos, profesionales o servicios)') +
+    (p.setup ? `, con la etapa previa de ${capital(p.setup.nombre)}.` : '.') + (ad ? `\n\nAdicionales:\n${ad}` : '');
+  const hon = !p.mensual ? `• ${capital(p.setup.nombre)}: ${plata(m, p.setup.monto)} (pago único, antes de la sesión)\n\n` + ACUERDO['honorarios_' + (m === 'ARS' ? 'ARS' : 'USD')]
+    : (p.setup ? `• ${capital(p.setup.nombre)}: ${plata(m, p.setup.monto)} (pago único, para dar inicio)\n` : '') +
+    `• ${capital(p.mensual.nombre)}: ${plata(m, p.mensual.monto)} por mes (se abona al activarse, cuando termina la configuración)` +
+    (ad ? '\n' + ad : '') + '\n\n' + ACUERDO['honorarios_' + (m === 'ARS' ? 'ARS' : 'USD')];
+  const cliente = `${f.nombre || '[nombre]'}, ${f.id_fiscal || '[CUIT o ID]'}, con domicilio en ${f.direccion || '[dirección]'}, ${f.pais || '[país]'}` +
+    (f.empresa ? `, en representación de ${f.empresa}` : '') + ' (el Cliente).';
+  return `<p>${esc(ACUERDO.intro)}</p><h4>Partes</h4><p>Por un lado: ${esc(ACUERDO.agencia)} (la Agencia).</p><p>Por la otra: ${esc(cliente)}</p>` +
+    ACUERDO.clausulas.map(([t, x]) => `<h4>${esc(t)}</h4>${parrafos(x.replace('{{SERVICIO}}', servicio).replace('{{HONORARIOS}}', hon))}`).join('');
+}
+
+async function mostrarPropuesta(clave) {
+  document.title = 'Tu propuesta · VB Publicidad Digital';
+  const raiz = $('#publica'); raiz.classList.remove('oculto');
+  raiz.innerHTML = '<div class="pp-caja"><p>Cargando tu propuesta…</p></div>';
+  let d;
+  try { d = await rpcPublica('ver_propuesta', { clave }); } catch (e) { raiz.innerHTML = `<div class="pp-caja"><p>${esc(e.message)}</p></div>`; return; }
+  if (!d || !d.ok) { raiz.innerHTML = '<div class="pp-caja"><h2>No encontramos esta propuesta</h2><p>Revisá que el link esté completo o escribinos por WhatsApp.</p></div>'; return; }
+  const p = d.propuesta, m = p.moneda, ad = p.adicionales || [];
+  const unico = (p.setup ? Number(p.setup.monto) : 0) + ad.filter(a => !/mensual/i.test(a.facturacion)).reduce((t, a) => t + Number(a.monto), 0);
+  const claridad = !p.mensual;
+  const mensual = claridad ? 0 : Number(p.mensual.monto) + ad.filter(a => /mensual/i.test(a.facturacion)).reduce((t, a) => t + Number(a.monto), 0);
+  const wa = String(d.whatsapp_agencia || '').replace(/\D/g, '');
+
+  const pagoHtml = () => `<div class="pp-caja pp-ok"><h2>¡Listo, ${esc(d.primer_nombre)}! Ya firmaste el acuerdo</h2>
+      <p>Para arrancar falta el ${claridad ? 'pago' : 'primer pago'}: <b>${plata(m, unico || mensual)}</b>${p.setup ? ' (pago único)' : ''}.${claridad ? ' Cuando se acredite te mandamos el link para elegir el día de tu sesión.' : ''}</p>
+      <h4>Datos para el pago</h4><div class="pp-pago">${esc(d.pago || 'Te los mandamos por WhatsApp.').replace(/\n/g, '<br>')}</div>
+      ${wa ? `<a class="pp-boton" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(`Hola! Soy ${d.nombre}${d.marca ? ' de ' + d.marca : ''}. Ya firmé el acuerdo, te mando el comprobante del pago.`)}">Mandar el comprobante por WhatsApp</a>` : ''}
+      <p class="pp-chico">Te mandamos una copia del acuerdo por mail. Podés volver a este link cuando quieras.</p></div>`;
+
+  raiz.innerHTML = `
+    <div class="pp-cabeza"><div class="pp-logo">VB <span>Publicidad Digital</span></div></div>
+    <div class="pp-caja">
+      <h1>Propuesta para ${esc(d.marca || d.nombre)}</h1>
+      <p>Hola ${esc(d.primer_nombre)}, ${claridad ? 'gracias por contarnos sobre tu negocio' : 'gracias por el espacio de la reunión'}. Esta es la propuesta que mejor se ajusta a tu momento.</p>
+      ${claridad ? `<div class="pp-etapa"><div class="pp-num">Asesoría</div><div><h3>${esc(capital(p.setup.nombre))}</h3>
+        <p>Sesión estratégica 1:1 de 90 minutos para ordenar tu publicidad y salir con un plan claro. Después de pagar elegís el día y horario.</p></div>
+        <div class="pp-monto">${plata(m, p.setup.monto)}<small>pago único</small></div></div>` : `
+      ${p.setup ? `<div class="pp-etapa"><div class="pp-num">Etapa 1</div><div><h3>${esc(capital(p.setup.nombre))}</h3>
+        <p>Dejamos configurados los activos publicitarios, la medición y la estrategia de arranque. Entre 20 y 25 días hábiles.</p></div>
+        <div class="pp-monto">${plata(m, p.setup.monto)}<small>pago único</small></div></div>` : ''}
+      <div class="pp-etapa"><div class="pp-num">${p.setup ? 'Etapa 2' : 'Servicio'}</div><div><h3>${esc(capital(p.mensual.nombre))}</h3>
+        <p>Gestión y optimización continua de tus campañas${p.setup ? ', desde que termina la configuración' : ''}.</p></div>
+        <div class="pp-monto">${plata(m, p.mensual.monto)}<small>por mes</small></div></div>`}
+      ${ad.map(a => `<div class="pp-etapa"><div class="pp-num">Adicional</div><div><h3>${esc(capital(a.nombre))}</h3></div>
+        <div class="pp-monto">${plata(m, a.monto)}<small>${/mensual/i.test(a.facturacion) ? 'por mes' : /sesi/i.test(a.facturacion) ? 'por sesión' : 'pago único'}</small></div></div>`).join('')}
+      <div class="pp-total"><div>${claridad ? 'Total' : 'Para arrancar'}<b>${plata(m, unico || mensual)}</b></div>${claridad ? '' : `<div>Desde la activación<b>${plata(m, mensual)} por mes</b></div>`}</div>
+      ${d.link_detalle ? `<p><a href="${esc(d.link_detalle)}" target="_blank" rel="noopener">Ver en detalle qué incluye${claridad ? '' : ' cada etapa'}</a></p>` : ''}
+      ${d.firmado_en || !d.abierta ? '' : '<button class="pp-boton" id="pp-avanzar">Quiero avanzar</button>'}
+    </div>
+    <div id="pp-paso2"></div>`;
+  const paso2 = $('#pp-paso2');
+  if (d.firmado_en) { paso2.innerHTML = pagoHtml(); return; }
+  if (!d.abierta) { paso2.innerHTML = '<div class="pp-caja"><p>Esta propuesta ya no está vigente. Escribinos por WhatsApp y la actualizamos.</p></div>'; return; }
+
+  $('#pp-avanzar').onclick = () => {
+    $('#pp-avanzar').remove();
+    const x = d.datos || {};
+    paso2.innerHTML = `<div class="pp-caja"><h2>Acuerdo de trabajo</h2>
+      <p>Completá tus datos para la factura y el acuerdo. Te lleva 2 minutos.</p>
+      <form id="pp-form">
+        <div class="pp-dos"><div><label>Nombre y apellido o razón social</label><input name="nombre" required value="${esc(x.nombre || '')}"></div>
+          <div><label>CUIT o identificación de tu país</label><input name="id_fiscal" required value="${esc(x.id_fiscal || '')}"></div></div>
+        <label>Dirección (si vivís en Argentina, la que declaraste ante ARCA)</label><input name="direccion" required value="${esc(x.direccion || '')}">
+        <div class="pp-dos"><div><label>Condición frente al IVA</label><select name="iva" required>
+            ${['', 'Monotributista', 'Responsable Inscripto', 'Exento', 'No aplica (resido fuera de Argentina)'].map(o => `<option${o && String(x.iva || '').toLowerCase().startsWith(o.slice(0, 5).toLowerCase()) ? ' selected' : ''} value="${esc(o)}">${o || 'Elegí una opción'}</option>`).join('')}</select></div>
+          <div><label>País donde estás domiciliado/a</label><input name="pais" required value="${esc(x.pais || (m === 'ARS' ? 'Argentina' : ''))}"></div></div>
+        <label>Nombre de tu empresa o marca</label><input name="empresa" value="${esc(x.empresa || d.marca || '')}">
+        <h4 style="margin-top:22px">Leé el acuerdo</h4>
+        <div class="pp-acuerdo" id="pp-texto"></div>
+        <label class="pp-check"><input type="checkbox" name="acepta_datos" required> ${esc(ACUERDO.datos_personales)}</label>
+        <label class="pp-check"><input type="checkbox" name="acepta" required> Leí el acuerdo y acepto todas sus cláusulas.</label>
+        <button class="pp-boton">Firmar y continuar</button>
+        <p class="pp-error" id="pp-error"></p>
+      </form></div>`;
+    const f = $('#pp-form'), datosForm = () => Object.fromEntries(new FormData(f));
+    const redibujar = () => { $('#pp-texto').innerHTML = textoAcuerdo(d, datosForm()); };
+    redibujar(); f.oninput = redibujar;
+    paso2.scrollIntoView({ behavior: 'smooth' });
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const v = datosForm(), boton = f.querySelector('button');
+      boton.disabled = true; boton.textContent = 'Firmando…'; $('#pp-error').textContent = '';
+      try {
+        const r = await rpcPublica('aceptar_propuesta', { clave, datos: { ...v, acepta: !!v.acepta, acepta_datos: !!v.acepta_datos,
+          version: ACUERDO.version, navegador: navigator.userAgent } });
+        if (!r || !r.ok) throw new Error((r && r.error) || 'No se pudo firmar. Probá de nuevo.');
+        d = r; paso2.innerHTML = pagoHtml(); paso2.scrollIntoView({ behavior: 'smooth' });
+      } catch (err) { $('#pp-error').textContent = err.message; boton.disabled = false; boton.textContent = 'Firmar y continuar'; }
+    };
+  };
+}
 
 async function iniciar() {
   window.__crmIniciado = true;
   const diag = document.getElementById('diagnostico'); if (diag) diag.remove();
+  const clavePropuesta = new URLSearchParams(location.search).get('propuesta');
+  if (clavePropuesta) return mostrarPropuesta(clavePropuesta);
   leerSesionDelLink();
   if (!sesion.token) {
     $('#login').classList.remove('oculto');
@@ -849,7 +1489,7 @@ async function iniciar() {
     refrescar();
   });
   try {
-    await cargarServicios();
+    await Promise.all([cargarServicios(), cargarConfig()]);
     // si el email no está en el equipo, la base no devuelve nada
     const yo = await api(`equipo?select=id,nombre&email=eq.${encodeURIComponent(sesion.email || '')}`);
     if (!yo.length) { aviso('Tu email no está habilitado en el equipo. Pedile a Vane que te sume.', true); return; }
